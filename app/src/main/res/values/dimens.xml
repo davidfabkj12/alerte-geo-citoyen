@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Espacements -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">16dp</dimen>
+    <dimen name="spacing_lg">24dp</dimen>
+    <dimen name="spacing_xl">32dp</dimen>
+
+    <!-- Zones tactiles — minimum 48dp (Material + contexte urgence) -->
+    <dimen name="touch_target_min">48dp</dimen>
+
+    <!-- Bouton SOS -->
+    <dimen name="sos_button_size">88dp</dimen>
+
+    <!-- Typographie -->
+    <dimen name="text_xs">12sp</dimen>
+    <dimen name="text_sm">14sp</dimen>
+    <dimen name="text_body">16sp</dimen>
+    <dimen name="text_subtitle">18sp</dimen>
+    <dimen name="text_title">22sp</dimen>
+
+    <!-- Coins -->
+    <dimen name="radius_sm">6dp</dimen>
+    <dimen name="radius_md">10dp</dimen>
+    <dimen name="radius_lg">14dp</dimen>
+    <dimen name="radius_pill">50dp</dimen>
+
+    <!-- Cards -->
+    <dimen name="card_elevation">0dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+
+    <!-- Barre de navigation bottom -->
+    <dimen name="bottom_nav_height">64dp</dimen>
+
+</resources>

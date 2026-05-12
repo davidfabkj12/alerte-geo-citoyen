@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">Alerte Géo</string>
+
+    <!-- Auth -->
+    <string name="login_title">Connexion</string>
+    <string name="login_subtitle">Accédez à votre espace citoyen</string>
+    <string name="register_title">Créer un compte</string>
+    <string name="label_nom">Nom</string>
+    <string name="label_prenom">Prénom</string>
+    <string name="label_telephone">Téléphone</string>
+    <string name="label_email">Adresse e-mail</string>
+    <string name="label_password">Mot de passe</string>
+    <string name="btn_login">Se connecter</string>
+    <string name="btn_register">Créer le compte</string>
+    <string name="link_no_account">Pas encore de compte ? S\'inscrire</string>
+    <string name="link_has_account">Déjà un compte ? Se connecter</string>
+
+    <!-- Alerte -->
+    <string name="sos_label">Envoyer une alerte</string>
+    <string name="sos_hint">Maintenez pour confirmer</string>
+    <string name="label_type_incident">Type d\'incident</string>
+    <string name="label_description">Description (optionnel)</string>
+    <string name="label_gps_searching">Localisation en cours…</string>
+    <string name="label_gps_ready">Position obtenue</string>
+    <string name="label_gps_error">GPS indisponible</string>
+
+    <!-- Types d'incidents -->
+    <string name="incident_medical">Médical</string>
+    <string name="incident_securite">Sécurité</string>
+    <string name="incident_incendie">Incendie</string>
+    <string name="incident_accident">Accident</string>
+    <string name="incident_autre">Autre</string>
+
+    <!-- Statuts -->
+    <string name="statut_en_attente">En attente</string>
+    <string name="statut_en_cours">En cours</string>
+    <string name="statut_en_route">En route</string>
+    <string name="statut_sur_place">Sur place</string>
+    <string name="statut_cloture">Clôturée</string>
+    <string name="statut_annulee">Annulée</string>
+
+    <!-- Navigation -->
+    <string name="nav_alerte">Alerte</string>
+    <string name="nav_carte">Carte</string>
+    <string name="nav_proches">Proches</string>
+    <string name="nav_profil">Profil</string>
+
+    <!-- MQTT -->
+    <string name="mqtt_connected">Connecté</string>
+    <string name="mqtt_disconnected">Hors ligne</string>
+
+    <!-- Erreurs -->
+    <string name="error_network">Vérifiez votre connexion réseau</string>
+    <string name="error_gps">Activez la localisation sur votre appareil</string>
+    <string name="error_fields">Veuillez remplir tous les champs obligatoires</string>
+
+</resources>

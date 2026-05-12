@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Rouge urgence — réservé aux actions critiques uniquement -->
+    <color name="red_primary">#C0392B</color>
+    <color name="red_dark">#922B21</color>
+    <color name="red_light">#FADBD8</color>
+
+    <!-- Statuts alertes -->
+    <color name="status_waiting">#F39C12</color>
+    <color name="status_waiting_bg">#FEF9E7</color>
+    <color name="status_active">#E74C3C</color>
+    <color name="status_active_bg">#FDEDEC</color>
+    <color name="status_enroute">#2980B9</color>
+    <color name="status_enroute_bg">#EBF5FB</color>
+    <color name="status_onsite">#27AE60</color>
+    <color name="status_onsite_bg">#EAFAF1</color>
+    <color name="status_closed">#7F8C8D</color>
+    <color name="status_closed_bg">#F2F3F4</color>
+
+    <!-- Confirmé / succès -->
+    <color name="green_confirm">#27AE60</color>
+    <color name="green_light">#EAFAF1</color>
+
+    <!-- Secouriste -->
+    <color name="purple_responder">#8E44AD</color>
+
+    <!-- MQTT connecté -->
+    <color name="mqtt_connected">#27AE60</color>
+    <color name="mqtt_disconnected">#E74C3C</color>
+
+    <!-- Typographie -->
+    <color name="text_primary">#2C3E50</color>
+    <color name="text_secondary">#7F8C8D</color>
+    <color name="text_hint">#BDC3C7</color>
+
+    <!-- Surfaces -->
+    <color name="white">#FFFFFF</color>
+    <color name="background">#F8F9FA</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="divider">#ECEFF1</color>
+    <color name="border">#DDE1E7</color>
+
+</resources>
