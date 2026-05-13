@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/alerteFragment">
+
+    <fragment
+        android:id="@+id/alerteFragment"
+        android:name="com.lushi.citoyenne.ui.alerte.AlerteFragment"
+        android:label="Alerte" />
+
+    <fragment
+        android:id="@+id/carteFragment"
+        android:name="com.lushi.citoyenne.ui.carte.CarteFragment"
+        android:label="Carte" />
+
+    <fragment
+        android:id="@+id/prochesFragment"
+        android:name="com.lushi.citoyenne.ui.proches.ProchesFragment"
+        android:label="Proches" />
+
+    <fragment
+        android:id="@+id/profilFragment"
+        android:name="com.lushi.citoyenne.ui.profil.ProfilFragment"
+        android:label="Profil" />
+
+</navigation>

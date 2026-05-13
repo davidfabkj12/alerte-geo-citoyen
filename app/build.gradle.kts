@@ -36,6 +36,7 @@ android {
     }
     buildFeatures {
         compose = true
+        viewBinding = true
     }
 }
 dependencies {
@@ -52,6 +53,7 @@ dependencies {
     implementation("androidx.navigation:navigation-fragment-ktx:2.7.7")
     implementation("androidx.navigation:navigation-ui-ktx:2.7.7")
     implementation("com.google.android.material:material:1.13.0")
+    implementation(libs.androidx.material3)
 
     // Carte — osmdroid
     implementation("org.osmdroid:osmdroid-android:6.1.18")

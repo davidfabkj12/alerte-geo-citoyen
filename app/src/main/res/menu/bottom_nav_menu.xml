@@ -3,22 +3,22 @@
 
     <item
         android:id="@+id/nav_alerte"
-        android:icon="@drawable/ic_bell"
+        android:icon="@drawable/bell_24"
         android:title="@string/nav_alerte" />
 
     <item
         android:id="@+id/nav_carte"
-        android:icon="@drawable/ic_map"
+        android:icon="@drawable/map_marker_24"
         android:title="@string/nav_carte" />
 
     <item
         android:id="@+id/nav_proches"
-        android:icon="@drawable/ic_users"
+        android:icon="@drawable/users_24"
         android:title="@string/nav_proches" />
 
     <item
         android:id="@+id/nav_profil"
-        android:icon="@drawable/ic_user"
+        android:icon="@drawable/user_24"
         android:title="@string/nav_profil" />
 
 </menu>
