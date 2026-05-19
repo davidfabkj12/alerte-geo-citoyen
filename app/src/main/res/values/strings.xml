@@ -55,5 +55,12 @@
     <string name="error_network">Vérifiez votre connexion réseau</string>
     <string name="error_gps">Activez la localisation sur votre appareil</string>
     <string name="error_fields">Veuillez remplir tous les champs obligatoires</string>
+    <string name="annuler_l_alerte">Annuler l\'alerte</string>
+    <string name="alerte_g_o">Alerte Géo</string>
+    <string name="profil">Profil</string>
+    <string name="gps">GPS</string>
+    <string name="localisation_en_cours">Localisation en cours…</string>
+    <string name="votre_position">Votre position</string>
+    <string name="position">Position</string>
 
 </resources>

@@ -2,25 +2,25 @@
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nav_graph"
-    app:startDestination="@id/alerteFragment">
+    app:startDestination="@id/nav_alerte">
 
     <fragment
-        android:id="@+id/alerteFragment"
+        android:id="@+id/nav_alerte"
         android:name="com.lushi.citoyenne.ui.alerte.AlerteFragment"
         android:label="Alerte" />
 
     <fragment
-        android:id="@+id/carteFragment"
+        android:id="@+id/nav_carte"
         android:name="com.lushi.citoyenne.ui.carte.CarteFragment"
         android:label="Carte" />
 
     <fragment
-        android:id="@+id/prochesFragment"
+        android:id="@+id/nav_proches"
         android:name="com.lushi.citoyenne.ui.proches.ProchesFragment"
         android:label="Proches" />
 
     <fragment
-        android:id="@+id/profilFragment"
+        android:id="@+id/nav_profil"
         android:name="com.lushi.citoyenne.ui.profil.ProfilFragment"
         android:label="Profil" />
 

@@ -1,19 +1,176 @@
 package com.lushi.citoyenne.ui.carte
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.lushi.citoyenne.R
-import com.lushi.citoyenne.R.layout.fragment_carte
+import com.lushi.citoyenne.databinding.FragmentCarteBinding
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.Marker
 
 class CarteFragment : Fragment() {
+
+    private var _binding: FragmentCarteBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private var locationCallback: LocationCallback? = null
+    private var markerCitoyen: Marker? = null
+    private var markerAlerte: Marker? = null
+    private var positionActuelle: GeoPoint? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(fragment_carte, container, false)
+    ): View {
+        _binding = FragmentCarteBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        configurerOsmdroid()
+        configurerCarte()
+        setupListeners()
+
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
+        demarrerLocalisation()
+    }
+
+    private fun configurerOsmdroid() {
+        Configuration.getInstance().apply {
+            userAgentValue = requireContext().packageName
+            osmdroidBasePath = requireContext().filesDir
+            osmdroidTileCache = requireContext().cacheDir
+        }
+    }
+
+    private fun configurerCarte() {
+        binding.mapView.apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            setMultiTouchControls(true)
+            controller.setZoom(15.0)
+
+            // Position par défaut — Lubumbashi
+            controller.setCenter(GeoPoint(-11.6609, 27.4794))
+        }
+    }
+
+    private fun setupListeners() {
+        binding.fabRecenter.setOnClickListener {
+            positionActuelle?.let {
+                binding.mapView.controller.animateTo(it)
+                binding.mapView.controller.setZoom(17.0)
+            }
+        }
+    }
+
+    private fun demarrerLocalisation() {
+        if (ContextCompat.checkSelfPermission(
+                requireContext(),
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val locationRequest = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY, 5000L
+        ).setMinUpdateIntervalMillis(3000L).build()
+
+        locationCallback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val location: Location = result.lastLocation ?: return
+                mettreAJourPosition(location.latitude, location.longitude)
+            }
+        }
+
+        try {
+            fusedLocationClient.requestLocationUpdates(
+                locationRequest,
+                locationCallback!!,
+                requireActivity().mainLooper
+            )
+        } catch (e: SecurityException) {
+            binding.tvCoordonnees.text = getString(R.string.error_gps)
+            binding.progressCarteGps.visibility = View.GONE
+        }
+    }
+
+    private fun mettreAJourPosition(latitude: Double, longitude: Double) {
+        val geoPoint = GeoPoint(latitude, longitude)
+        positionActuelle = geoPoint
+
+        binding.tvCoordonnees.text = String.format(
+            "%.5f, %.5f", latitude, longitude
+        )
+        binding.progressCarteGps.visibility = View.GONE
+
+        // Créer ou déplacer le marqueur citoyen
+        if (markerCitoyen == null) {
+            markerCitoyen = Marker(binding.mapView).apply {
+                title = "Votre position"
+                icon = ContextCompat.getDrawable(
+                    requireContext(),
+                    R.drawable.ic_marker_citoyen
+                )
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            }
+            binding.mapView.overlays.add(markerCitoyen)
+            binding.mapView.controller.animateTo(geoPoint)
+            binding.mapView.controller.setZoom(16.0)
+        }
+
+        markerCitoyen?.position = geoPoint
+        binding.mapView.invalidate()
+    }
+
+    fun afficherMarkerAlerte(latitude: Double, longitude: Double, titre: String) {
+        if (markerAlerte == null) {
+            markerAlerte = Marker(binding.mapView).apply {
+                icon = ContextCompat.getDrawable(
+                    requireContext(),
+                    R.drawable.ic_marker_alerte
+                )
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            }
+            binding.mapView.overlays.add(markerAlerte)
+        }
+
+        markerAlerte?.apply {
+            position = GeoPoint(latitude, longitude)
+            title = titre
+        }
+        binding.mapView.invalidate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        binding.mapView.onResume()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        binding.mapView.onPause()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
+        _binding = null
     }
 }

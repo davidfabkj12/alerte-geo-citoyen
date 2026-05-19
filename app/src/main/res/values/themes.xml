@@ -3,16 +3,16 @@
 
     <style name="Theme.Citoyenne" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/red_primary</item>
-        <item name="colorPrimaryVariant">@color/red_dark</item>
+        <item name="colorTertiary">@color/red_dark</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/green_confirm</item>
         <item name="colorOnSecondary">@color/white</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
         <item name="colorOnBackground">@color/text_primary</item>
         <item name="colorError">@color/red_primary</item>
-        <item name="android:fontFamily">@font/roboto</item>
+        <!-- <item name="android:fontFamily">@font/roboto</item> -->
         <item name="android:statusBarColor">@color/white</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
