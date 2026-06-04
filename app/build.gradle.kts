@@ -105,4 +105,10 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.13")
     testImplementation("androidx.arch.core:core-testing:2.2.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    // NB : pas d'Espresso — son injection d'événements est incompatible avec l'API 37
+    // de l'émulateur (NoSuchMethodException InputManager.getInstance). On pilote l'UI
+    // via ActivityScenario.onActivity + waitForIdleSync à la place.
 }
