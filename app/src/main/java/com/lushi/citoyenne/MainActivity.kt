@@ -1,6 +1,7 @@
 package com.lushi.citoyenne  // ← ton package exact
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -9,6 +10,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.MqttManager
+import com.lushi.citoyenne.data.network.NetworkMonitor
 import com.lushi.citoyenne.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
@@ -28,7 +30,9 @@ class MainActivity : AppCompatActivity() {
 
         // Edge-to-edge (targetSdk 35) : on repousse le contenu sous la barre de statut
         // et la barre de nav au-dessus de la barre de gestes, sur tous les appareils.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.navHostFragment) { v, insets ->
+        // L'inset du haut va sur la racine pour que le bandeau hors-ligne (1er enfant)
+        // s'affiche sous la barre de statut, pas dessous.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.updatePadding(top = bars.top)
             insets
@@ -37,6 +41,12 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.updatePadding(bottom = bars.bottom)
             insets
+        }
+
+        // Bandeau hors-ligne global piloté par la connectivité système.
+        NetworkMonitor.demarrer(this)
+        NetworkMonitor.enLigne.observe(this) { enLigne ->
+            binding.offlineBanner.visibility = if (enLigne) View.GONE else View.VISIBLE
         }
 
         // Ouvre la connexion temps réel pour recevoir les mises à jour d'alertes.

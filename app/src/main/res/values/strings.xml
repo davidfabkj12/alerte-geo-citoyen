@@ -101,6 +101,7 @@
     <string name="secouriste_en_route">En route vers vous</string>
     <string name="secouriste_sur_place">Arrivé sur place</string>
     <string name="reessayer">Réessayer</string>
+    <string name="hors_ligne">Hors-ligne — vérifiez votre connexion</string>
     <string name="appeler_le_secouriste">Appeler le secouriste</string>
     <string name="appeler">Appeler</string>
     <string name="numero_indisponible">Numéro du secouriste indisponible</string>
