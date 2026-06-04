@@ -8,6 +8,7 @@ import com.lushi.citoyenne.data.model.AnnulerAlerteResponse
 import com.lushi.citoyenne.data.model.CreateAlerteRequest
 import com.lushi.citoyenne.data.model.CreateAlerteResponse
 import com.lushi.citoyenne.data.network.ApiService
+import com.lushi.citoyenne.util.messageReseau
 
 class AlerteRepository(
     private val apiService: ApiService,
@@ -43,7 +44,7 @@ class AlerteRepository(
                 AuthResult.Error(messageErreurCreation(response))
             }
         } catch (e: Exception) {
-            AuthResult.Error("Vérifiez votre connexion réseau")
+            AuthResult.Error(messageReseau(e))
         }
     }
 
@@ -60,7 +61,7 @@ class AlerteRepository(
                 AuthResult.Error(messageErreurAnnulation(response))
             }
         } catch (e: Exception) {
-            AuthResult.Error("Vérifiez votre connexion réseau")
+            AuthResult.Error(messageReseau(e))
         }
     }
 
@@ -110,7 +111,7 @@ class AlerteRepository(
                 AuthResult.Error(message)
             }
         } catch (e: Exception) {
-            AuthResult.Error("Vérifiez votre connexion réseau")
+            AuthResult.Error(messageReseau(e))
         }
     }
 }

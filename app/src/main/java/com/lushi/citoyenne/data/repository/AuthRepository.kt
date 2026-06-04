@@ -6,6 +6,7 @@ import com.lushi.citoyenne.data.model.AuthResponse
 import com.lushi.citoyenne.data.model.LoginRequest
 import com.lushi.citoyenne.data.model.RegisterRequest
 import com.lushi.citoyenne.data.network.ApiService
+import com.lushi.citoyenne.util.messageReseau
 import retrofit2.Response
 
 sealed class AuthResult<out T> {
@@ -33,7 +34,7 @@ class AuthRepository(
                 AuthResult.Error(messageErreur(response, "Identifiants incorrects"))
             }
         } catch (e: Exception) {
-            AuthResult.Error("Vérifiez votre connexion réseau")
+            AuthResult.Error(messageReseau(e))
         }
     }
 
@@ -60,7 +61,7 @@ class AuthRepository(
                 AuthResult.Error(messageErreur(response, "Erreur lors de l'inscription"))
             }
         } catch (e: Exception) {
-            AuthResult.Error("Vérifiez votre connexion réseau")
+            AuthResult.Error(messageReseau(e))
         }
     }
 

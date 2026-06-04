@@ -8,6 +8,7 @@ import com.lushi.citoyenne.data.model.Proche
 import com.lushi.citoyenne.data.model.ProcheActionResponse
 import com.lushi.citoyenne.data.model.RepondreInvitationRequest
 import com.lushi.citoyenne.data.network.ApiService
+import com.lushi.citoyenne.util.messageReseau
 import retrofit2.Response
 
 class ProcheRepository(
@@ -57,7 +58,7 @@ class ProcheRepository(
                 ?: return AuthResult.Error("Session expirée, reconnectez-vous")
             bloc("Bearer $token")
         } catch (e: Exception) {
-            AuthResult.Error("Vérifiez votre connexion réseau")
+            AuthResult.Error(messageReseau(e))
         }
     }
 
