@@ -1,7 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Config réseau par machine, lue dans local.properties (non commité).
+// Ex. pour un téléphone physique : apiHost=192.168.1.42 (et au besoin apiPort=3000).
+// Sans rien : défauts adaptés à l'émulateur (10.0.2.2).
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun backendProp(key: String, default: String): String =
+    localProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: default
 
 android {
     namespace = "com.lushi.citoyenne"
@@ -19,9 +31,19 @@ android {
             useSupportLibrary = true
         }
 
+        // Hôte + port du backend (REST ; le broker MQTT reste sur 1883).
+        // Défaut émulateur 10.0.2.2 ; surchargeable via apiHost/apiPort dans local.properties.
+        buildConfigField("String", "API_HOST", "\"${backendProp("apiHost", "10.0.2.2")}\"")
+        buildConfigField("String", "API_PORT", "\"${backendProp("apiPort", "3000")}\"")
     }
 
     buildTypes {
+        debug {
+            // Poste de dev : Gitea occupe le 3000, le backend Docker est exposé sur 3005.
+            // apiHost/apiPort de local.properties l'emportent (ex. test sur téléphone physique).
+            buildConfigField("String", "API_HOST", "\"${backendProp("apiHost", "10.0.2.2")}\"")
+            buildConfigField("String", "API_PORT", "\"${backendProp("apiPort", "3005")}\"")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -37,6 +59,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        buildConfig = true
     }
 }
 dependencies {
@@ -52,9 +75,11 @@ dependencies {
     // Navigation
     implementation("androidx.navigation:navigation-fragment-ktx:2.7.7")
     implementation("androidx.navigation:navigation-ui-ktx:2.7.7")
-    implementation("com.google.android.material:material:1.13.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation(libs.androidx.material3)
+
+    // Listes
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
 
     // Carte — osmdroid
     implementation("org.osmdroid:osmdroid-android:6.1.18")

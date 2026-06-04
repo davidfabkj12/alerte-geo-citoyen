@@ -1,0 +1,28 @@
+package com.lushi.citoyenne.ui.common
+
+import androidx.annotation.ColorRes
+import androidx.annotation.StringRes
+import com.lushi.citoyenne.R
+
+/**
+ * Présentation d'un statut d'invitation de proche (libellé + couleur).
+ * Codes backend : `invite | accepte | refuse | revoque`.
+ */
+object StatutProcheUi {
+
+    @StringRes
+    fun libelle(statut: String): Int = when (statut) {
+        "accepte" -> R.string.proches_statut_accepte
+        "refuse"  -> R.string.proches_statut_refuse
+        "revoque" -> R.string.proches_statut_revoque
+        else      -> R.string.proches_statut_invite
+    }
+
+    @ColorRes
+    fun couleur(statut: String): Int = when (statut) {
+        "accepte" -> R.color.green_confirm
+        "refuse"  -> R.color.status_closed
+        "revoque" -> R.color.status_closed
+        else      -> R.color.status_waiting
+    }
+}

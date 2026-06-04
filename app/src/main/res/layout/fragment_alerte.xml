@@ -149,53 +149,99 @@
                         android:id="@+id/btn_medical"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="64dp"
                         android:layout_weight="1"
-                        android:text="Médical"
-                        android:textSize="12sp"
+                        android:text="@string/incident_medical"
+                        android:textSize="11sp"
+                        android:paddingHorizontal="2dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         app:icon="@drawable/stethoscope"
-                        app:iconSize="16dp"
+                        app:iconSize="22dp"
+                        app:iconGravity="top"
+                        app:iconPadding="2dp"
                         app:cornerRadius="8dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_securite"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="64dp"
                         android:layout_weight="1"
-                        android:text="Sécurité"
-                        android:textSize="12sp"
+                        android:text="@string/incident_securite"
+                        android:textSize="11sp"
+                        android:paddingHorizontal="2dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         app:icon="@drawable/shield"
-                        app:iconSize="16dp"
+                        app:iconSize="22dp"
+                        app:iconGravity="top"
+                        app:iconPadding="2dp"
                         app:cornerRadius="8dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_incendie"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="64dp"
                         android:layout_weight="1"
-                        android:text="Feu"
-                        android:textSize="12sp"
+                        android:text="@string/incident_incendie"
+                        android:textSize="11sp"
+                        android:paddingHorizontal="2dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         app:icon="@drawable/fire_flame"
-                        app:iconSize="16dp"
+                        app:iconSize="22dp"
+                        app:iconGravity="top"
+                        app:iconPadding="2dp"
                         app:cornerRadius="8dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_accident"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="64dp"
                         android:layout_weight="1"
-                        android:text="Accident"
-                        android:textSize="12sp"
+                        android:text="@string/incident_accident"
+                        android:textSize="11sp"
+                        android:paddingHorizontal="2dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         app:icon="@drawable/car_crash"
-                        app:iconSize="16dp"
+                        app:iconSize="22dp"
+                        app:iconGravity="top"
+                        app:iconPadding="2dp"
                         app:cornerRadius="8dp" />
 
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
             </LinearLayout>
+
+            <!-- Description (optionnel) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:hint="@string/label_description"
+                app:boxStrokeColor="@color/border"
+                app:hintTextColor="@color/text_secondary"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/et_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLength="500"
+                    android:maxLines="3"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
+
+            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Bouton SOS -->
             <LinearLayout
@@ -207,15 +253,18 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_sos"
-                    android:layout_width="88dp"
-                    android:layout_height="88dp"
+                    android:layout_width="160dp"
+                    android:layout_height="160dp"
                     android:text="SOS"
-                    android:textSize="18sp"
+                    android:textSize="34sp"
                     android:textStyle="bold"
                     android:textColor="@color/white"
                     android:backgroundTint="@color/red_primary"
-                    app:cornerRadius="44dp"
-                    app:rippleColor="#99FFFFFF" />
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    app:cornerRadius="80dp"
+                    app:rippleColor="#99FFFFFF"
+                    app:elevation="4dp" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -272,6 +321,34 @@
                         android:textSize="14sp"
                         app:strokeColor="@color/red_primary"
                         android:textColor="@color/red_primary"
+                        app:cornerRadius="8dp" />
+
+                    <!-- Affiché à la place du bouton dès que l'alerte est prise en charge -->
+                    <TextView
+                        android:id="@+id/tv_annuler_info"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:text="@string/annuler_pris_en_charge_info"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary" />
+
+                    <!-- Appeler le secouriste : visible une fois l'alerte prise en charge -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_appeler_secouriste"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:text="@string/appeler_le_secouriste"
+                        android:textSize="14sp"
+                        android:textColor="@color/white"
+                        app:icon="@drawable/phone"
+                        app:iconSize="18dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/white"
+                        app:backgroundTint="@color/purple_responder"
                         app:cornerRadius="8dp" />
 
                 </LinearLayout>

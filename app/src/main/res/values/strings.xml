@@ -19,7 +19,7 @@
 
     <!-- Alerte -->
     <string name="sos_label">Envoyer une alerte</string>
-    <string name="sos_hint">Maintenez pour confirmer</string>
+    <string name="sos_hint">Appuyez pour alerter les secours</string>
     <string name="label_type_incident">Type d\'incident</string>
     <string name="label_description">Description (optionnel)</string>
     <string name="label_gps_searching">Localisation en cours…</string>
@@ -51,16 +51,57 @@
     <string name="mqtt_connected">Connecté</string>
     <string name="mqtt_disconnected">Hors ligne</string>
 
+    <!-- Profil -->
+    <string name="profil_titre">Mon profil</string>
+    <string name="profil_role_citoyen">Citoyen</string>
+    <string name="label_role">Rôle</string>
+    <string name="btn_deconnexion">Se déconnecter</string>
+    <string name="mes_alertes_titre">Mes alertes récentes</string>
+    <string name="aucune_alerte">Vous n\'avez pas encore déclenché d\'alerte.</string>
+    <string name="erreur_chargement_alertes">Impossible de charger vos alertes</string>
+
+    <!-- Proches -->
+    <string name="proches_titre">Mon réseau de proches</string>
+    <string name="proches_sous_titre">Vos proches sont prévenus en temps réel lorsque vous déclenchez une alerte.</string>
+    <string name="proches_section_invitations">Invitations reçues</string>
+    <string name="proches_section_mes_proches">Mes proches</string>
+    <string name="proches_aucun">Vous n\'avez pas encore ajouté de proche.</string>
+    <string name="proches_ajouter">Ajouter un proche</string>
+    <string name="proches_dialog_titre">Inviter un proche</string>
+    <string name="proches_dialog_message">Saisissez l\'adresse e-mail du compte à inviter dans votre réseau.</string>
+    <string name="proches_dialog_email_hint">Adresse e-mail</string>
+    <string name="proches_inviter">Inviter</string>
+    <string name="proches_accepter">Accepter</string>
+    <string name="proches_refuser">Refuser</string>
+    <string name="proches_retirer">Retirer</string>
+    <string name="proches_retirer_titre">Retirer ce proche</string>
+    <string name="proches_retirer_confirmation">Retirer %1$s de votre réseau de proches ?</string>
+    <string name="proches_email_invalide">Saisissez une adresse e-mail valide</string>
+    <string name="proches_statut_invite">Invitation en attente</string>
+    <string name="proches_statut_accepte">Proche actif</string>
+    <string name="proches_statut_refuse">Invitation refusée</string>
+    <string name="proches_statut_revoque">Révoqué</string>
+    <string name="proches_invite_par">%1$s vous a invité</string>
+    <string name="annuler">Annuler</string>
+
     <!-- Erreurs -->
     <string name="error_network">Vérifiez votre connexion réseau</string>
     <string name="error_gps">Activez la localisation sur votre appareil</string>
     <string name="error_fields">Veuillez remplir tous les champs obligatoires</string>
     <string name="annuler_l_alerte">Annuler l\'alerte</string>
+    <string name="annuler_pris_en_charge_info">Votre alerte a été prise en charge. Elle ne peut plus être annulée depuis l\'app : contactez directement le secouriste pour convenir d\'une annulation.</string>
     <string name="alerte_g_o">Alerte Géo</string>
     <string name="profil">Profil</string>
     <string name="gps">GPS</string>
     <string name="localisation_en_cours">Localisation en cours…</string>
     <string name="votre_position">Votre position</string>
     <string name="position">Position</string>
+    <string name="secouriste">Secouriste</string>
+    <string name="secouriste_pris_en_charge">A pris en charge votre alerte</string>
+    <string name="secouriste_en_route">En route vers vous</string>
+    <string name="secouriste_sur_place">Arrivé sur place</string>
+    <string name="appeler_le_secouriste">Appeler le secouriste</string>
+    <string name="appeler">Appeler</string>
+    <string name="numero_indisponible">Numéro du secouriste indisponible</string>
 
 </resources>

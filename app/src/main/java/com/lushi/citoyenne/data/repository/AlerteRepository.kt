@@ -1,8 +1,12 @@
 package com.lushi.citoyenne.data.repository
 
+import com.google.gson.Gson
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.model.AlerteData
+import com.lushi.citoyenne.data.model.AlerteHistorique
+import com.lushi.citoyenne.data.model.AnnulerAlerteResponse
 import com.lushi.citoyenne.data.model.CreateAlerteRequest
+import com.lushi.citoyenne.data.model.CreateAlerteResponse
 import com.lushi.citoyenne.data.network.ApiService
 
 class AlerteRepository(
@@ -31,10 +35,78 @@ class AlerteRepository(
             )
 
             if (response.isSuccessful && response.body()?.success == true) {
-                val data = response.body()!!.data!!
-                AuthResult.Success(data)
+                // L'alerte est imbriquée sous data.alerte (le backend renvoie aussi data.secouriste).
+                val alerte = response.body()!!.data!!.alerte
+                AuthResult.Success(alerte)
             } else {
-                val message = response.body()?.message ?: "Erreur lors de l'envoi de l'alerte"
+                // Message serveur lu sur errorBody pour les 4xx/5xx (ex. 409 « alerte déjà en cours »).
+                AuthResult.Error(messageErreurCreation(response))
+            }
+        } catch (e: Exception) {
+            AuthResult.Error("Vérifiez votre connexion réseau")
+        }
+    }
+
+    suspend fun annulerAlerte(alerteId: String): AuthResult<Unit> {
+        return try {
+            val token = tokenManager.getToken()
+                ?: return AuthResult.Error("Session expirée, reconnectez-vous")
+
+            val response = apiService.annulerAlerte(token = "Bearer $token", id = alerteId)
+
+            if (response.isSuccessful && response.body()?.success == true) {
+                AuthResult.Success(Unit)
+            } else {
+                AuthResult.Error(messageErreurAnnulation(response))
+            }
+        } catch (e: Exception) {
+            AuthResult.Error("Vérifiez votre connexion réseau")
+        }
+    }
+
+    /** Lit le message serveur, y compris sur statut d'erreur (errorBody pour 4xx/5xx). */
+    private fun messageErreurAnnulation(
+        response: retrofit2.Response<AnnulerAlerteResponse>
+    ): String {
+        response.body()?.message?.let { if (it.isNotBlank()) return it }
+        response.errorBody()?.string()?.let { raw ->
+            if (raw.isNotBlank()) {
+                try {
+                    Gson().fromJson(raw, AnnulerAlerteResponse::class.java)?.message
+                        ?.let { if (it.isNotBlank()) return it }
+                } catch (_: Exception) { /* corps non-JSON */ }
+            }
+        }
+        return "Impossible d'annuler l'alerte"
+    }
+
+    /** Idem pour la création (ex. 409 « Vous avez déjà une alerte en cours »). */
+    private fun messageErreurCreation(
+        response: retrofit2.Response<CreateAlerteResponse>
+    ): String {
+        response.body()?.message?.let { if (it.isNotBlank()) return it }
+        response.errorBody()?.string()?.let { raw ->
+            if (raw.isNotBlank()) {
+                try {
+                    Gson().fromJson(raw, CreateAlerteResponse::class.java)?.message
+                        ?.let { if (it.isNotBlank()) return it }
+                } catch (_: Exception) { /* corps non-JSON */ }
+            }
+        }
+        return "Erreur lors de l'envoi de l'alerte"
+    }
+
+    suspend fun mesAlertes(): AuthResult<List<AlerteHistorique>> {
+        return try {
+            val token = tokenManager.getToken()
+                ?: return AuthResult.Error("Session expirée, reconnectez-vous")
+
+            val response = apiService.mesAlertes(token = "Bearer $token")
+
+            if (response.isSuccessful && response.body()?.success == true) {
+                AuthResult.Success(response.body()!!.data ?: emptyList())
+            } else {
+                val message = response.body()?.message ?: "Impossible de charger vos alertes"
                 AuthResult.Error(message)
             }
         } catch (e: Exception) {

@@ -16,13 +16,20 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.lushi.citoyenne.R
+import com.lushi.citoyenne.data.network.MqttManager
 import com.lushi.citoyenne.databinding.FragmentCarteBinding
+import com.lushi.citoyenne.util.appeler
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
 
 class CarteFragment : Fragment() {
+
+    private companion object {
+        val PRIS_EN_CHARGE = setOf("en_cours", "en_route", "sur_place")
+    }
 
     private var _binding: FragmentCarteBinding? = null
     private val binding get() = _binding!!
@@ -31,7 +38,12 @@ class CarteFragment : Fragment() {
     private var locationCallback: LocationCallback? = null
     private var markerCitoyen: Marker? = null
     private var markerAlerte: Marker? = null
+    private var markerSecouriste: Marker? = null
     private var positionActuelle: GeoPoint? = null
+    private var positionSecouriste: GeoPoint? = null
+    private var telSecouriste: String? = null
+    // Cadrage automatique sur les deux marqueurs : une seule fois à l'apparition du secouriste.
+    private var cadreSurSecouriste = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,9 +60,40 @@ class CarteFragment : Fragment() {
         configurerOsmdroid()
         configurerCarte()
         setupListeners()
+        setupObservers()
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
         demarrerLocalisation()
+    }
+
+    private fun setupObservers() {
+        // Position temps réel du secouriste assigné (poussée via MQTT dès la prise en charge).
+        MqttManager.positionSecouriste.observe(viewLifecycleOwner) { pos ->
+            if (pos == null) retirerMarkerSecouriste()
+            else afficherMarkerSecouriste(pos.latitude, pos.longitude)
+        }
+
+        // Identité + statut du secouriste, pour la bannière d'info.
+        MqttManager.notification.observe(viewLifecycleOwner) { notif ->
+            val sec = notif?.secouriste
+            if (notif != null && sec != null && notif.statut in PRIS_EN_CHARGE) {
+                val nom = listOfNotNull(sec.prenom, sec.nom).joinToString(" ").ifBlank { "Secouriste" }
+                telSecouriste = sec.telephone
+                binding.cardSecouriste.visibility = View.VISIBLE
+                binding.tvSecouristeNom.text = nom
+                binding.btnAppelerSecouriste.visibility =
+                    if (sec.telephone.isNullOrBlank()) View.GONE else View.VISIBLE
+                binding.tvSecouristeStatut.text = when (notif.statut) {
+                    "en_cours"  -> getString(R.string.secouriste_pris_en_charge)
+                    "en_route"  -> getString(R.string.secouriste_en_route)
+                    "sur_place" -> getString(R.string.secouriste_sur_place)
+                    else        -> ""
+                }
+            } else if (notif != null && (notif.statut == "cloture" || notif.statut == "annulee")) {
+                telSecouriste = null
+                binding.cardSecouriste.visibility = View.GONE
+            }
+        }
     }
 
     private fun configurerOsmdroid() {
@@ -78,6 +121,10 @@ class CarteFragment : Fragment() {
                 binding.mapView.controller.animateTo(it)
                 binding.mapView.controller.setZoom(17.0)
             }
+        }
+
+        binding.btnAppelerSecouriste.setOnClickListener {
+            requireContext().appeler(telSecouriste)
         }
     }
 
@@ -137,6 +184,49 @@ class CarteFragment : Fragment() {
 
         markerCitoyen?.position = geoPoint
         binding.mapView.invalidate()
+    }
+
+    /** Crée ou déplace le marqueur du secouriste suivi, puis cadre la vue une fois. */
+    private fun afficherMarkerSecouriste(latitude: Double, longitude: Double) {
+        val geoPoint = GeoPoint(latitude, longitude)
+        positionSecouriste = geoPoint
+
+        if (markerSecouriste == null) {
+            markerSecouriste = Marker(binding.mapView).apply {
+                title = getString(R.string.secouriste)
+                icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_marker_secouriste)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            }
+            binding.mapView.overlays.add(markerSecouriste)
+        }
+        markerSecouriste?.position = geoPoint
+        binding.mapView.invalidate()
+
+        // Premier affichage : cadrer pour montrer citoyen + secouriste ensemble.
+        if (!cadreSurSecouriste) {
+            cadreSurSecouriste = true
+            cadrerSurLesDeux()
+        }
+    }
+
+    private fun retirerMarkerSecouriste() {
+        markerSecouriste?.let { binding.mapView.overlays.remove(it) }
+        markerSecouriste = null
+        positionSecouriste = null
+        cadreSurSecouriste = false
+        binding.mapView.invalidate()
+    }
+
+    /** Ajuste le zoom pour afficher à la fois le citoyen et le secouriste. */
+    private fun cadrerSurLesDeux() {
+        val moi = positionActuelle
+        val sec = positionSecouriste ?: return
+        if (moi == null) {
+            binding.mapView.controller.animateTo(sec)
+            return
+        }
+        val box = BoundingBox.fromGeoPoints(listOf(moi, sec)).increaseByScale(1.6f)
+        binding.mapView.post { binding.mapView.zoomToBoundingBox(box, true, 80) }
     }
 
     fun afficherMarkerAlerte(latitude: Double, longitude: Double, titre: String) {

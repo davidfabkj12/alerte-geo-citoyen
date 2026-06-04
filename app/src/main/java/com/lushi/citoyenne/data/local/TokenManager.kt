@@ -55,6 +55,17 @@ class TokenManager(context: Context) {
         return "$prenom $nom".trim()
     }
 
+    fun saveContact(email: String, telephone: String) {
+        prefs.edit()
+            .putString(KEY_EMAIL, email)
+            .putString(KEY_TELEPHONE, telephone)
+            .apply()
+    }
+
+    fun getEmail(): String = prefs.getString(KEY_EMAIL, "") ?: ""
+
+    fun getTelephone(): String = prefs.getString(KEY_TELEPHONE, "") ?: ""
+
     fun isLoggedIn(): Boolean = getToken() != null
 
     fun clear() {
@@ -65,7 +76,9 @@ class TokenManager(context: Context) {
         private const val KEY_TOKEN   = "jwt_token"
         private const val KEY_USER_ID = "user_id"
         private const val KEY_ROLE    = "user_role"
-        private const val KEY_NOM     = "user_nom"
-        private const val KEY_PRENOM  = "user_prenom"
+        private const val KEY_NOM       = "user_nom"
+        private const val KEY_PRENOM    = "user_prenom"
+        private const val KEY_EMAIL     = "user_email"
+        private const val KEY_TELEPHONE = "user_telephone"
     }
 }

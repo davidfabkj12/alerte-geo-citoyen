@@ -1,5 +1,6 @@
 package com.lushi.citoyenne.data.network
 
+import com.lushi.citoyenne.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -8,10 +9,14 @@ import java.util.concurrent.TimeUnit
 
 object ApiClient {
 
-    // ← Remplace par l'IP locale de ta machine (pas localhost)
-    // Sur émulateur Android : 10.0.2.2
-    // Sur téléphone physique : l'IP WiFi de ton PC (ex: 192.168.1.X)
-    private const val BASE_URL = "http://172.20.10.3:3000/api/"
+    // Hôte + port REST du backend, externalisés dans build.gradle.kts
+    // (buildConfigField API_HOST / API_PORT). Le broker MQTT (1883) partage l'hôte.
+    private val HOST = BuildConfig.API_HOST
+
+    private val BASE_URL = "http://$HOST:${BuildConfig.API_PORT}/api/"
+
+    /** URL du broker MQTT (Mosquitto, port 1883). */
+    val BROKER_URL = "tcp://$HOST:1883"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

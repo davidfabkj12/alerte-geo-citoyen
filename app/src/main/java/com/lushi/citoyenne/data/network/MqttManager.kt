@@ -1,0 +1,191 @@
+package com.lushi.citoyenne.data.network
+
+import android.util.Log
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import com.google.gson.Gson
+import com.lushi.citoyenne.data.model.NotificationCitoyen
+import com.lushi.citoyenne.data.model.PositionSecouriste
+import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
+import org.eclipse.paho.client.mqttv3.MqttAsyncClient
+import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
+import org.eclipse.paho.client.mqttv3.MqttConnectOptions
+import org.eclipse.paho.client.mqttv3.MqttException
+import org.eclipse.paho.client.mqttv3.MqttMessage
+import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
+
+/**
+ * Client MQTT du citoyen. S'abonne à `notifications/citoyen/{userId}` (QoS 1)
+ * pour recevoir en temps réel les changements de statut de ses alertes
+ * (prise en charge, en route, sur place, clôture…).
+ *
+ * On utilise le client Paho « pur » ([MqttAsyncClient]) plutôt que
+ * `MqttAndroidClient` : ce dernier (paho.android.service 1.1.1) plante sur
+ * Android 12+ à cause d'un PendingIntent sans FLAG_IMMUTABLE.
+ *
+ * Singleton : une seule connexion partagée tant que le citoyen est connecté.
+ */
+object MqttManager {
+
+    private const val TAG = "MqttManager"
+    private val gson = Gson()
+    private val PRIS_EN_CHARGE = setOf("en_cours", "en_route", "sur_place")
+
+    private var client: MqttAsyncClient? = null
+    private var userId: String? = null
+    /** Topic de position du secouriste suivi (null si aucun suivi en cours). */
+    private var secouristeTopic: String? = null
+
+    private val _connecte = MutableLiveData(false)
+    /** true tant que la connexion au broker est établie. */
+    val connecte: LiveData<Boolean> = _connecte
+
+    private val _notification = MutableLiveData<NotificationCitoyen?>()
+    /** Dernière notification reçue (null au démarrage). */
+    val notification: LiveData<NotificationCitoyen?> = _notification
+
+    private val _positionSecouriste = MutableLiveData<PositionSecouriste?>()
+    /** Position temps réel du secouriste assigné (null tant qu'aucun suivi). */
+    val positionSecouriste: LiveData<PositionSecouriste?> = _positionSecouriste
+
+    private fun topic(uid: String) = "notifications/citoyen/$uid"
+    private fun topicPositionSecouriste(uid: String) = "secouristes/position/$uid"
+
+    /**
+     * Ouvre la connexion et s'abonne au topic du citoyen. Idempotent :
+     * un appel répété pour le même utilisateur déjà connecté ne fait rien.
+     */
+    fun connecter(uid: String) {
+        if (client?.isConnected == true && userId == uid) return
+
+        // Changement d'utilisateur (ou reconnexion propre) : on repart à zéro.
+        deconnecter()
+        userId = uid
+
+        val clientId = "citoyen-$uid-${System.currentTimeMillis()}"
+        val nouveau = try {
+            MqttAsyncClient(ApiClient.BROKER_URL, clientId, MemoryPersistence())
+        } catch (e: MqttException) {
+            Log.e(TAG, "Création du client MQTT impossible", e)
+            return
+        }
+
+        nouveau.setCallback(object : MqttCallbackExtended {
+            override fun connectComplete(reconnect: Boolean, serverURI: String?) {
+                _connecte.postValue(true)
+                sAbonner(uid)
+            }
+
+            override fun connectionLost(cause: Throwable?) {
+                Log.w(TAG, "Connexion MQTT perdue", cause)
+                _connecte.postValue(false)
+            }
+
+            override fun messageArrived(topic: String?, message: MqttMessage?) {
+                val charge = message?.payload?.toString(Charsets.UTF_8) ?: return
+                try {
+                    when {
+                        topic == null -> return
+                        topic.startsWith("secouristes/position/") -> {
+                            val pos = gson.fromJson(charge, PositionSecouriste::class.java)
+                            if (pos != null) _positionSecouriste.postValue(pos)
+                        }
+                        else -> {
+                            val notif = gson.fromJson(charge, NotificationCitoyen::class.java)
+                            if (notif != null) {
+                                _notification.postValue(notif)
+                                gererSuiviSecouriste(notif)
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Message MQTT illisible ($topic) : $charge", e)
+                }
+            }
+
+            override fun deliveryComplete(token: IMqttDeliveryToken?) { /* non utilisé */ }
+        })
+
+        val options = MqttConnectOptions().apply {
+            isCleanSession = true
+            isAutomaticReconnect = true
+            connectionTimeout = 10
+            keepAliveInterval = 30
+        }
+
+        client = nouveau
+        try {
+            nouveau.connect(options)
+        } catch (e: MqttException) {
+            Log.e(TAG, "Connexion au broker impossible (${ApiClient.BROKER_URL})", e)
+            _connecte.postValue(false)
+        }
+    }
+
+    private fun sAbonner(uid: String) {
+        try {
+            client?.subscribe(topic(uid), 1)
+        } catch (e: MqttException) {
+            Log.e(TAG, "Abonnement au topic impossible", e)
+        }
+    }
+
+    /**
+     * À chaque notification : si l'alerte est prise en charge, on suit le secouriste
+     * assigné (position initiale + abonnement à son topic de position). À la clôture
+     * ou l'annulation, on arrête le suivi.
+     */
+    private fun gererSuiviSecouriste(notif: NotificationCitoyen) {
+        val sec = notif.secouriste
+        if (sec != null && notif.statut in PRIS_EN_CHARGE) {
+            // Position connue à l'instant t (avant les mises à jour live du topic).
+            if (sec.latitude != null && sec.longitude != null) {
+                _positionSecouriste.postValue(
+                    PositionSecouriste(sec.id, sec.latitude, sec.longitude, notif.timestamp)
+                )
+            }
+            sAbonnerSecouriste(sec.id)
+        } else if (notif.statut == "cloture" || notif.statut == "annulee") {
+            seDesabonnerSecouriste()
+            _positionSecouriste.postValue(null)
+        }
+    }
+
+    private fun sAbonnerSecouriste(secUserId: String) {
+        val nouveau = topicPositionSecouriste(secUserId)
+        if (secouristeTopic == nouveau) return // déjà suivi
+        seDesabonnerSecouriste()
+        try {
+            client?.subscribe(nouveau, 0) // QoS 0 — flux de position fréquent
+            secouristeTopic = nouveau
+        } catch (e: MqttException) {
+            Log.e(TAG, "Abonnement position secouriste impossible", e)
+        }
+    }
+
+    private fun seDesabonnerSecouriste() {
+        val t = secouristeTopic ?: return
+        try {
+            client?.unsubscribe(t)
+        } catch (e: MqttException) {
+            Log.w(TAG, "Désabonnement position secouriste non propre", e)
+        }
+        secouristeTopic = null
+    }
+
+    /** Ferme la connexion (déconnexion utilisateur, ou avant un changement de compte). */
+    fun deconnecter() {
+        val actuel = client ?: return
+        try {
+            if (actuel.isConnected) actuel.disconnect()
+            actuel.close()
+        } catch (e: MqttException) {
+            Log.w(TAG, "Fermeture MQTT non propre", e)
+        }
+        client = null
+        userId = null
+        secouristeTopic = null
+        _connecte.postValue(false)
+        _positionSecouriste.postValue(null)
+    }
+}
