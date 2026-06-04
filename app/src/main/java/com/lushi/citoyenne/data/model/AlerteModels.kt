@@ -58,7 +58,9 @@ data class AlerteHistorique(
     val latitude: Double,
     val longitude: Double,
     val description: String?,
-    val created_at: String?
+    val created_at: String?,
+    // Secouriste assigné (si prise en charge) — permet de reprendre le suivi au lancement.
+    val secouriste: SecouristeNotif? = null
 )
 
 // --- Notification temps réel (MQTT notifications/citoyen/{userId}) ---

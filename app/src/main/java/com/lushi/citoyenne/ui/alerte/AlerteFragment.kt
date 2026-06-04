@@ -21,6 +21,7 @@ import com.google.android.gms.location.Priority
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
+import com.lushi.citoyenne.data.model.NotificationCitoyen
 import com.lushi.citoyenne.data.network.MqttManager
 import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.databinding.FragmentAlerteBinding
@@ -151,6 +152,19 @@ class AlerteFragment : Fragment() {
                     binding.btnSos.alpha = 1.0f
                     binding.btnAnnuler.isEnabled = true
                     afficherStatutTempsReel(state.alerte.statut)
+                    // Si déjà prise en charge : reprendre le suivi du secouriste (carte +
+                    // bouton appel) via MQTT, à partir des infos renvoyées par mes-alertes.
+                    val sec = state.alerte.secouriste
+                    if (sec != null && state.alerte.statut in setOf("en_cours", "en_route", "sur_place")) {
+                        MqttManager.restaurerSuivi(
+                            NotificationCitoyen(
+                                alerte_id = state.alerte.id,
+                                statut = state.alerte.statut,
+                                timestamp = null,
+                                secouriste = sec
+                            )
+                        )
+                    }
                 }
                 is AlerteUiState.Annulation -> {
                     binding.cardStatut.visibility = View.VISIBLE

@@ -74,6 +74,9 @@ object MqttManager {
             override fun connectComplete(reconnect: Boolean, serverURI: String?) {
                 _connecte.postValue(true)
                 sAbonner(uid)
+                // Rétablir un éventuel suivi de secouriste (reconnexion, ou abonnement
+                // demandé avant que la connexion ne soit établie).
+                secouristeTopic?.let { reAbonnerSecouriste(it) }
             }
 
             override fun connectionLost(cause: Throwable?) {
@@ -155,12 +158,28 @@ object MqttManager {
         val nouveau = topicPositionSecouriste(secUserId)
         if (secouristeTopic == nouveau) return // déjà suivi
         seDesabonnerSecouriste()
+        // On mémorise le topic AVANT de tenter l'abonnement : si la connexion n'est pas
+        // encore prête, connectComplete le réabonnera.
+        secouristeTopic = nouveau
+        reAbonnerSecouriste(nouveau)
+    }
+
+    private fun reAbonnerSecouriste(topicPosition: String) {
         try {
-            client?.subscribe(nouveau, 0) // QoS 0 — flux de position fréquent
-            secouristeTopic = nouveau
+            client?.subscribe(topicPosition, 0) // QoS 0 — flux de position fréquent
         } catch (e: MqttException) {
             Log.e(TAG, "Abonnement position secouriste impossible", e)
         }
+    }
+
+    /**
+     * Reprend le suivi d'un secouriste à partir de données récupérées hors MQTT
+     * (ex. restauration de l'alerte active au lancement via mes-alertes). Repousse la
+     * notification (bannières/bouton appel) et s'abonne au topic de position.
+     */
+    fun restaurerSuivi(notif: NotificationCitoyen) {
+        _notification.postValue(notif)
+        gererSuiviSecouriste(notif)
     }
 
     private fun seDesabonnerSecouriste() {
