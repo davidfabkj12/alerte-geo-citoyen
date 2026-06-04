@@ -56,6 +56,7 @@ class ProchesFragment : Fragment() {
         binding.rvInvitations.adapter = invitationAdapter
 
         binding.fabAjouter.setOnClickListener { afficherDialogAjout() }
+        binding.btnReessayerProches.setOnClickListener { viewModel.charger() }
 
         observer()
         viewModel.charger()
@@ -64,8 +65,17 @@ class ProchesFragment : Fragment() {
     private fun observer() {
         viewModel.proches.observe(viewLifecycleOwner) { proches ->
             procheAdapter.submitList(proches)
+            // Pas d'état « aucun proche » si on est en réalité en erreur de chargement.
+            val enErreur = viewModel.erreurChargement.value != null
             binding.tvAucunProche.visibility =
-                if (proches.isEmpty()) View.VISIBLE else View.GONE
+                if (proches.isEmpty() && !enErreur) View.VISIBLE else View.GONE
+        }
+        viewModel.erreurChargement.observe(viewLifecycleOwner) { erreur ->
+            val enErreur = erreur != null
+            binding.layoutErreurProches.visibility = if (enErreur) View.VISIBLE else View.GONE
+            binding.tvErreurProches.text = erreur ?: ""
+            binding.rvProches.visibility = if (enErreur) View.GONE else View.VISIBLE
+            if (enErreur) binding.tvAucunProche.visibility = View.GONE
         }
         viewModel.invitations.observe(viewLifecycleOwner) { invitations ->
             invitationAdapter.submitList(invitations)

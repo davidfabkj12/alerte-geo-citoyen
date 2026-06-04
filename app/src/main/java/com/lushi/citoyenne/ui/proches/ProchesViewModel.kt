@@ -22,9 +22,14 @@ class ProchesViewModel(private val repository: ProcheRepository) : ViewModel() {
     private val _chargement = MutableLiveData(false)
     val chargement: LiveData<Boolean> = _chargement
 
-    // Message ponctuel (erreur ou confirmation) à afficher puis consommer.
+    // Message ponctuel (erreur ou confirmation d'action) à afficher puis consommer.
     private val _message = MutableLiveData<String?>()
     val message: LiveData<String?> = _message
+
+    // Erreur persistante du chargement de la liste (≠ message ponctuel) : pilote
+    // l'affichage du panneau « Réessayer ». null tant que le chargement réussit.
+    private val _erreurChargement = MutableLiveData<String?>()
+    val erreurChargement: LiveData<String?> = _erreurChargement
 
     /** Recharge le réseau et les invitations reçues. */
     fun charger() {
@@ -32,8 +37,14 @@ class ProchesViewModel(private val repository: ProcheRepository) : ViewModel() {
             _chargement.value = true
 
             when (val r = repository.mesProches()) {
-                is AuthResult.Success -> _proches.value = r.data
-                is AuthResult.Error   -> _message.value = r.message
+                is AuthResult.Success -> {
+                    // Effacer l'erreur AVANT de poser la liste : l'observer de `proches`
+                    // lit erreurChargement pour décider d'afficher l'état « aucun proche ».
+                    _erreurChargement.value = null
+                    _proches.value = r.data
+                }
+                // Échec du chargement de la liste → panneau Réessayer (pas un Toast fugace).
+                is AuthResult.Error -> _erreurChargement.value = r.message
             }
             // L'échec des invitations ne doit pas masquer la liste des proches.
             (repository.invitationsRecues() as? AuthResult.Success)?.let {

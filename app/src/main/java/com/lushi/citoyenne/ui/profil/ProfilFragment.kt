@@ -47,6 +47,7 @@ class ProfilFragment : Fragment() {
         afficherIdentite()
         configurerListe()
         binding.btnDeconnexion.setOnClickListener { deconnecter() }
+        binding.btnReessayerAlertes.setOnClickListener { chargerHistorique() }
 
         chargerHistorique()
     }
@@ -69,6 +70,7 @@ class ProfilFragment : Fragment() {
     private fun chargerHistorique() {
         binding.progressAlertes.visibility = View.VISIBLE
         binding.tvAucuneAlerte.visibility = View.GONE
+        binding.layoutErreurAlertes.visibility = View.GONE
 
         lifecycleScope.launch {
             val result = repository.mesAlertes()
@@ -78,15 +80,17 @@ class ProfilFragment : Fragment() {
             binding.progressAlertes.visibility = View.GONE
             when (result) {
                 is AuthResult.Success -> {
+                    binding.rvAlertes.visibility = View.VISIBLE
                     adapter.submitList(result.data)
-                    binding.tvAucuneAlerte.apply {
-                        visibility = if (result.data.isEmpty()) View.VISIBLE else View.GONE
-                        text = getString(R.string.aucune_alerte)
-                    }
+                    binding.tvAucuneAlerte.visibility =
+                        if (result.data.isEmpty()) View.VISIBLE else View.GONE
                 }
                 is AuthResult.Error -> {
-                    binding.tvAucuneAlerte.visibility = View.VISIBLE
-                    binding.tvAucuneAlerte.text = result.message
+                    // Échec de chargement : panneau Réessayer plutôt qu'un faux « aucune alerte ».
+                    binding.rvAlertes.visibility = View.GONE
+                    binding.tvAucuneAlerte.visibility = View.GONE
+                    binding.layoutErreurAlertes.visibility = View.VISIBLE
+                    binding.tvErreurAlertes.text = result.message
                 }
             }
         }
