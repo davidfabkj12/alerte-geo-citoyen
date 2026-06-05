@@ -94,7 +94,7 @@ class AlerteRepositoryTest {
 
     @Test
     fun `mesAlertes succes renvoie la liste avec secouriste imbrique`() = runTest {
-        val sec = SecouristeNotif("u1", "Mwamba", "Nathan", "+243970000003", -11.66, 27.47)
+        val sec = SecouristeNotif("u1", "Mwamba", "Nathan", "+243970000003", "Hôpital Général", -11.66, 27.47)
         val hist = AlerteHistorique("a1", "medical", "en_cours", -11.6, 27.4, null, null, sec)
         coEvery { api.mesAlertes(any()) } returns
             Response.success(MesAlertesResponse(true, null, listOf(hist)))

@@ -83,12 +83,17 @@ class CarteFragment : Fragment() {
                 binding.tvSecouristeNom.text = nom
                 binding.btnAppelerSecouriste.visibility =
                     if (sec.telephone.isNullOrBlank()) View.GONE else View.VISIBLE
-                binding.tvSecouristeStatut.text = when (notif.statut) {
+                val statutLibelle = when (notif.statut) {
                     "en_cours"  -> getString(R.string.secouriste_pris_en_charge)
                     "en_route"  -> getString(R.string.secouriste_en_route)
                     "sur_place" -> getString(R.string.secouriste_sur_place)
                     else        -> ""
                 }
+                // Préfixe le statut par la maison mère du secouriste si connue.
+                binding.tvSecouristeStatut.text = sec.organisation
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { "$it · $statutLibelle" }
+                    ?: statutLibelle
             } else if (notif != null && (notif.statut == "cloture" || notif.statut == "annulee")) {
                 telSecouriste = null
                 binding.cardSecouriste.visibility = View.GONE

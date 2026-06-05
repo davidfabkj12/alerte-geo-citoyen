@@ -96,6 +96,8 @@ class AlerteFragment : Fragment() {
                 // Mémoriser le numéro du secouriste pour le bouton « Appeler ».
                 notif.secouriste?.telephone?.let { telSecouriste = it }
                 majBoutonAppel(notif.statut)
+                // Mentionner la maison mère du secouriste, si connue.
+                afficherOrganisation(notif.statut, notif.secouriste?.organisation)
             }
         }
 
@@ -152,6 +154,7 @@ class AlerteFragment : Fragment() {
                     binding.btnSos.alpha = 1.0f
                     binding.btnAnnuler.isEnabled = true
                     afficherStatutTempsReel(state.alerte.statut)
+                    afficherOrganisation(state.alerte.statut, state.alerte.secouriste?.organisation)
                     // Si déjà prise en charge : reprendre le suivi du secouriste (carte +
                     // bouton appel) via MQTT, à partir des infos renvoyées par mes-alertes.
                     val sec = state.alerte.secouriste
@@ -255,6 +258,13 @@ class AlerteFragment : Fragment() {
     private fun majBoutonAppel(statut: String) {
         val visible = statut in setOf("en_cours", "en_route", "sur_place") && !telSecouriste.isNullOrBlank()
         binding.btnAppelerSecouriste.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    /** Mentionne la maison mère du secouriste à la suite du statut, si prise en charge + connue. */
+    private fun afficherOrganisation(statut: String, organisation: String?) {
+        if (statut in setOf("en_cours", "en_route", "sur_place") && !organisation.isNullOrBlank()) {
+            binding.tvAlerteStatut.text = "${binding.tvAlerteStatut.text} — $organisation"
+        }
     }
 
     private fun requestLocationPermission() {

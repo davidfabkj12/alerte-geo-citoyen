@@ -79,6 +79,7 @@ data class SecouristeNotif(
     val nom: String?,
     val prenom: String?,
     val telephone: String?,
+    val organisation: String?, // raison sociale de la maison mère (hôpital, caserne…)
     val latitude: Double?,
     val longitude: Double?
 )
