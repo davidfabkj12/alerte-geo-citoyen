@@ -72,7 +72,7 @@ class AlerteFragment : Fragment() {
         setupListeners()
         requestLocationPermission()
 
-        // Sélection par défaut — médical
+        // Sélection par défaut -médical
         binding.toggleType.check(R.id.btn_medical)
 
         // Réafficher une éventuelle alerte encore active (app relancée / onglet recréé).
@@ -146,7 +146,7 @@ class AlerteFragment : Fragment() {
                     binding.btnAnnuler.visibility = View.VISIBLE
                     binding.tvAnnulerInfo.visibility = View.GONE
                     binding.btnAppelerSecouriste.visibility = View.GONE
-                    binding.tvAlerteStatut.text = "Alerte envoyée — en attente de prise en charge"
+                    binding.tvAlerteStatut.text = "Alerte envoyée - en attente de prise en charge"
                 }
                 is AlerteUiState.Active -> {
                     // Alerte active retrouvée au lancement : réafficher selon son statut réel.
@@ -198,11 +198,11 @@ class AlerteFragment : Fragment() {
         binding.cardStatut.visibility = View.VISIBLE
         val libelle = getString(StatutAlerteUi.libelle(statut))
         binding.tvAlerteStatut.text = when (statut) {
-            "en_attente" -> "Alerte envoyée — en attente de prise en charge"
+            "en_attente" -> "Alerte envoyée - en attente de prise en charge"
             "en_cours"  -> "Un secouriste a pris en charge votre alerte"
             "en_route"  -> "Le secouriste est en route"
             "sur_place" -> "Le secouriste est sur place"
-            "cloture"   -> "Alerte clôturée — intervention terminée"
+            "cloture"   -> "Alerte clôturée - intervention terminée"
             "annulee"   -> "Alerte annulée"
             else        -> libelle
         }
@@ -263,7 +263,7 @@ class AlerteFragment : Fragment() {
     /** Mentionne la maison mère du secouriste à la suite du statut, si prise en charge + connue. */
     private fun afficherOrganisation(statut: String, organisation: String?) {
         if (statut in setOf("en_cours", "en_route", "sur_place") && !organisation.isNullOrBlank()) {
-            binding.tvAlerteStatut.text = "${binding.tvAlerteStatut.text} — $organisation"
+            binding.tvAlerteStatut.text = "${binding.tvAlerteStatut.text} - $organisation"
         }
     }
 

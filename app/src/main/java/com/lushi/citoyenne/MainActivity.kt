@@ -1,7 +1,9 @@
 package com.lushi.citoyenne  // ← ton package exact
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -11,6 +13,7 @@ import androidx.navigation.ui.setupWithNavController
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.MqttManager
 import com.lushi.citoyenne.data.network.NetworkMonitor
+import com.lushi.citoyenne.data.network.SessionManager
 import com.lushi.citoyenne.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
@@ -49,8 +52,29 @@ class MainActivity : AppCompatActivity() {
             binding.offlineBanner.visibility = if (enLigne) View.GONE else View.VISIBLE
         }
 
+        // Session expirée / compte suspendu (401 sur une requête authentifiée) :
+        // on déconnecte et on revient à l'écran de login.
+        SessionManager.expiree.observe(this) { expiree ->
+            if (expiree) {
+                SessionManager.consommer()
+                deconnecterSession()
+            }
+        }
+
         // Ouvre la connexion temps réel pour recevoir les mises à jour d'alertes.
         // Idempotent : une rotation d'écran ne relance pas la connexion.
         TokenManager(this).getUserId()?.let { MqttManager.connecter(it) }
+    }
+
+    /** Ferme la session (MQTT + token) et renvoie à l'écran de login. */
+    private fun deconnecterSession() {
+        MqttManager.deconnecter()
+        TokenManager(this).clear()
+        Toast.makeText(this, R.string.session_expiree, Toast.LENGTH_LONG).show()
+        startActivity(
+            Intent(this, LoginActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
     }
 }

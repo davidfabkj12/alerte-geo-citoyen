@@ -53,9 +53,9 @@ class ProfilFragment : Fragment() {
     }
 
     private fun afficherIdentite() {
-        binding.tvNom.text = tokenManager.getUserName().ifBlank { "—" }
-        binding.tvEmail.text = tokenManager.getEmail().ifBlank { "—" }
-        binding.tvTelephone.text = tokenManager.getTelephone().ifBlank { "—" }
+        binding.tvNom.text = tokenManager.getUserName().ifBlank { "-" }
+        binding.tvEmail.text = tokenManager.getEmail().ifBlank { "-" }
+        binding.tvTelephone.text = tokenManager.getTelephone().ifBlank { "-" }
         binding.tvRole.text = when (tokenManager.getUserRole()) {
             "citoyen" -> getString(R.string.profil_role_citoyen)
             else      -> tokenManager.getUserRole() ?: getString(R.string.profil_role_citoyen)

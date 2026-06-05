@@ -92,7 +92,7 @@ class CarteFragment : Fragment() {
                 // Préfixe le statut par la maison mère du secouriste si connue.
                 binding.tvSecouristeStatut.text = sec.organisation
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { "$it · $statutLibelle" }
+                    ?.let { "$it - $statutLibelle" }
                     ?: statutLibelle
             } else if (notif != null && (notif.statut == "cloture" || notif.statut == "annulee")) {
                 telSecouriste = null
