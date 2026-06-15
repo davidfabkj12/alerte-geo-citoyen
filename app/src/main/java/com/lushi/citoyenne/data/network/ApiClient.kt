@@ -10,13 +10,21 @@ import java.util.concurrent.TimeUnit
 object ApiClient {
 
     // Hôte + port REST du backend, externalisés dans build.gradle.kts
-    // (buildConfigField API_HOST / API_PORT). Le broker MQTT (1883) partage l'hôte.
+    // (buildConfigField API_HOST / API_PORT).
     private val HOST = BuildConfig.API_HOST
 
     private val BASE_URL = "http://$HOST:${BuildConfig.API_PORT}/api/"
 
-    /** URL du broker MQTT (Mosquitto, port 1883). */
-    val BROKER_URL = "tcp://$HOST:1883"
+    // Broker MQTT configurable (build.gradle.kts / local.properties) : LOCAL
+    // (tcp://…:1883, Mosquitto) ou ONLINE (ssl://…:8883, ex. HiveMQ Cloud, TLS).
+    private val MQTT_SCHEME = if (BuildConfig.MQTT_TLS) "ssl" else "tcp"
+
+    /** URL du broker MQTT. */
+    val BROKER_URL = "$MQTT_SCHEME://${BuildConfig.MQTT_HOST}:${BuildConfig.MQTT_PORT}"
+
+    /** Identifiants MQTT (vides en local Mosquitto ; requis par HiveMQ Cloud). */
+    val MQTT_USER: String = BuildConfig.MQTT_USER
+    val MQTT_PASS: String = BuildConfig.MQTT_PASS
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

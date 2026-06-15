@@ -31,10 +31,19 @@ android {
             useSupportLibrary = true
         }
 
-        // Hôte + port du backend (REST ; le broker MQTT reste sur 1883).
+        // Hôte + port REST du backend (le broker MQTT a sa propre config plus bas).
         // Défaut émulateur 10.0.2.2 ; surchargeable via apiHost/apiPort dans local.properties.
         buildConfigField("String", "API_HOST", "\"${backendProp("apiHost", "10.0.2.2")}\"")
         buildConfigField("String", "API_PORT", "\"${backendProp("apiPort", "3000")}\"")
+
+        // Broker MQTT : LOCAL (Mosquitto, défaut = même hôte que l'API, 1883, clair)
+        // ou ONLINE (HiveMQ Cloud : mqttTls=true, mqttPort=8883, mqttHost/mqttUser/mqttPass).
+        // Tout est dans local.properties (non commité) — aucun secret en dur.
+        buildConfigField("String",  "MQTT_HOST", "\"${backendProp("mqttHost", backendProp("apiHost", "10.0.2.2"))}\"")
+        buildConfigField("String",  "MQTT_PORT", "\"${backendProp("mqttPort", "1883")}\"")
+        buildConfigField("boolean", "MQTT_TLS",  backendProp("mqttTls", "false"))
+        buildConfigField("String",  "MQTT_USER", "\"${backendProp("mqttUser", "")}\"")
+        buildConfigField("String",  "MQTT_PASS", "\"${backendProp("mqttPass", "")}\"")
     }
 
     buildTypes {

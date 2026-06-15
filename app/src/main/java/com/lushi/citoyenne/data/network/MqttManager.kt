@@ -62,7 +62,10 @@ object MqttManager {
         deconnecter()
         userId = uid
 
-        val clientId = "citoyen-$uid-${System.currentTimeMillis()}"
+        // clientId STABLE (sans horodatage) : indispensable pour que le broker
+        // reprenne la session persistante et délivre les messages QoS 1 mis en
+        // file pendant une coupure réseau. Un utilisateur = une connexion vive.
+        val clientId = "citoyen-$uid"
         val nouveau = try {
             MqttAsyncClient(ApiClient.BROKER_URL, clientId, MemoryPersistence())
         } catch (e: MqttException) {
@@ -110,10 +113,19 @@ object MqttManager {
         })
 
         val options = MqttConnectOptions().apply {
-            isCleanSession = true
+            // Session persistante : le broker conserve l'abonnement et met en
+            // file les messages QoS 1 émis pendant une déconnexion temporaire,
+            // puis les délivre à la reconnexion (résilience aux coupures réseau).
+            isCleanSession = false
             isAutomaticReconnect = true
             connectionTimeout = 10
             keepAliveInterval = 30
+            // Authentification requise par les brokers en ligne (HiveMQ Cloud).
+            // Vide en local Mosquitto : on n'ajoute rien dans ce cas.
+            if (ApiClient.MQTT_USER.isNotEmpty()) {
+                userName = ApiClient.MQTT_USER
+                password = ApiClient.MQTT_PASS.toCharArray()
+            }
         }
 
         client = nouveau
