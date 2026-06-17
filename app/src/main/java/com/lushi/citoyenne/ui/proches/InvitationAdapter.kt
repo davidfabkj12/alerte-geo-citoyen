@@ -32,10 +32,16 @@ class InvitationAdapter(
             val ctx = binding.root.context
             val demandeur = "${invitation.prenom} ${invitation.nom}".trim()
             binding.tvInvitePar.text = ctx.getString(R.string.proches_invite_par, demandeur)
-            binding.tvEmail.text = invitation.email
+            binding.tvInitiales.text = initiales(invitation.prenom, invitation.nom)
 
             binding.btnAccepter.setOnClickListener { onReponse(invitation, "accepte") }
             binding.btnRefuser.setOnClickListener { onReponse(invitation, "refuse") }
+        }
+
+        private fun initiales(prenom: String, nom: String): String {
+            val p = prenom.trim().firstOrNull()?.uppercase() ?: ""
+            val n = nom.trim().firstOrNull()?.uppercase() ?: ""
+            return (p + n).ifBlank { "?" }
         }
     }
 

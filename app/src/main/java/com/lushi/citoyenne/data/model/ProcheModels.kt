@@ -38,6 +38,35 @@ data class InvitationsResponse(
     val data: List<Invitation>?
 )
 
+/**
+ * Alerte déclenchée par un proche, reçue en temps réel sur `proches/alerte/{userId}`.
+ * Permet de prévenir l'utilisateur qu'une personne de son réseau a besoin d'aide.
+ */
+data class ProcheAlerteNotif(
+    val alerte_id: String,
+    val citoyen_id: String?,
+    val nom: String?,
+    val prenom: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val type: String?
+)
+
+/** Profil léger renvoyé par la recherche de citoyens à inviter. */
+data class CitoyenRecherche(
+    val id: String,
+    val nom: String,
+    val prenom: String,
+    val email: String,
+    val telephone: String?
+)
+
+data class RechercheResponse(
+    val success: Boolean,
+    val message: String?,
+    val data: List<CitoyenRecherche>?
+)
+
 data class InviterProcheRequest(val email: String)
 
 data class RepondreInvitationRequest(val reponse: String) // accepte | refuse

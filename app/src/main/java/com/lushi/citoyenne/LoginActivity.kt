@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.ApiClient
@@ -19,6 +20,8 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var tokenManager: TokenManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Doit précéder super.onCreate : bascule du thème splash vers le thème normal.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)

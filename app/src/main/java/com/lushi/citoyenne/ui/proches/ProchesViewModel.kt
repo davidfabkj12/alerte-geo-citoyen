@@ -13,6 +13,11 @@ import kotlinx.coroutines.launch
 
 class ProchesViewModel(private val repository: ProcheRepository) : ViewModel() {
 
+    private companion object {
+        // Statuts affichés dans « Mes proches » : acceptés + invitations en attente.
+        val VIVANTS = setOf("accepte", "invite")
+    }
+
     private val _proches = MutableLiveData<List<Proche>>(emptyList())
     val proches: LiveData<List<Proche>> = _proches
 
@@ -41,7 +46,9 @@ class ProchesViewModel(private val repository: ProcheRepository) : ViewModel() {
                     // Effacer l'erreur AVANT de poser la liste : l'observer de `proches`
                     // lit erreurChargement pour décider d'afficher l'état « aucun proche ».
                     _erreurChargement.value = null
-                    _proches.value = r.data
+                    // On n'affiche que les liens vivants : proches acceptés + invitations
+                    // encore en attente. Les refusés/révoqués sont des entrées mortes.
+                    _proches.value = r.data.filter { it.statut_invitation in VIVANTS }
                 }
                 // Échec du chargement de la liste → panneau Réessayer (pas un Toast fugace).
                 is AuthResult.Error -> _erreurChargement.value = r.message

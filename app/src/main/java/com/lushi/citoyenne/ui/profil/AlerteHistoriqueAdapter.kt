@@ -36,8 +36,11 @@ class AlerteHistoriqueAdapter :
             binding.tvType.setText(libelleType(alerte.type_incident))
 
             binding.tvStatut.setText(StatutAlerteUi.libelle(alerte.statut))
-            binding.tvStatut.setBackgroundColor(
+            binding.tvStatut.setTextColor(
                 ContextCompat.getColor(ctx, StatutAlerteUi.couleur(alerte.statut))
+            )
+            binding.tvStatut.backgroundTintList = ContextCompat.getColorStateList(
+                ctx, StatutAlerteUi.couleurFond(alerte.statut)
             )
 
             binding.tvDate.text = DateUtils.formaterDateIso(alerte.created_at)

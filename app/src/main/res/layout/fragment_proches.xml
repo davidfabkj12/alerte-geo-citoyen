@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
+            android:paddingHorizontal="20dp"
             android:paddingTop="32dp"
             android:paddingBottom="96dp">
 
@@ -24,7 +24,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/proches_titre"
-                android:textSize="22sp"
+                android:textSize="24sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_primary" />
 
@@ -58,7 +58,7 @@
                     android:id="@+id/rv_invitations"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="16dp"
                     android:nestedScrollingEnabled="false"
                     tools:listitem="@layout/item_invitation" />
 
@@ -80,7 +80,7 @@
                 android:layout_height="28dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="20dp"
-                android:indeterminateTint="@color/text_secondary"
+                android:indeterminateTint="@color/red_primary"
                 android:visibility="gone" />
 
             <TextView
@@ -119,8 +119,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="@string/reessayer"
-                    app:cornerRadius="8dp" />
+                    android:text="@string/reessayer" />
 
             </LinearLayout>
 
@@ -128,7 +127,7 @@
                 android:id="@+id/rv_proches"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:nestedScrollingEnabled="false"
                 tools:listitem="@layout/item_proche" />
 

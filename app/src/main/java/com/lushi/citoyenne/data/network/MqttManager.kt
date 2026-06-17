@@ -1,11 +1,14 @@
 package com.lushi.citoyenne.data.network
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
 import com.lushi.citoyenne.data.model.NotificationCitoyen
 import com.lushi.citoyenne.data.model.PositionSecouriste
+import com.lushi.citoyenne.data.model.ProcheAlerteNotif
+import com.lushi.citoyenne.util.NotificationHelper
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
@@ -35,6 +38,8 @@ object MqttManager {
     private var userId: String? = null
     /** Topic de position du secouriste suivi (null si aucun suivi en cours). */
     private var secouristeTopic: String? = null
+    /** Contexte applicatif, pour poster les notifications système (alertes des proches). */
+    private var appContext: Context? = null
 
     private val _connecte = MutableLiveData(false)
     /** true tant que la connexion au broker est établie. */
@@ -48,14 +53,20 @@ object MqttManager {
     /** Position temps réel du secouriste assigné (null tant qu'aucun suivi). */
     val positionSecouriste: LiveData<PositionSecouriste?> = _positionSecouriste
 
+    private val _procheAlerte = MutableLiveData<ProcheAlerteNotif?>()
+    /** Dernière alerte déclenchée par un proche (null au démarrage). */
+    val procheAlerte: LiveData<ProcheAlerteNotif?> = _procheAlerte
+
     private fun topic(uid: String) = "notifications/citoyen/$uid"
     private fun topicPositionSecouriste(uid: String) = "secouristes/position/$uid"
+    private fun topicProchesAlerte(uid: String) = "proches/alerte/$uid"
 
     /**
      * Ouvre la connexion et s'abonne au topic du citoyen. Idempotent :
      * un appel répété pour le même utilisateur déjà connecté ne fait rien.
      */
-    fun connecter(uid: String) {
+    fun connecter(context: Context, uid: String) {
+        appContext = context.applicationContext
         if (client?.isConnected == true && userId == uid) return
 
         // Changement d'utilisateur (ou reconnexion propre) : on repart à zéro.
@@ -95,6 +106,15 @@ object MqttManager {
                         topic.startsWith("secouristes/position/") -> {
                             val pos = gson.fromJson(charge, PositionSecouriste::class.java)
                             if (pos != null) _positionSecouriste.postValue(pos)
+                        }
+                        topic.startsWith("proches/alerte/") -> {
+                            val pa = gson.fromJson(charge, ProcheAlerteNotif::class.java)
+                            if (pa != null) {
+                                _procheAlerte.postValue(pa)
+                                // Notification système (fonctionne aussi app en arrière-plan
+                                // tant que le process et la connexion MQTT vivent).
+                                appContext?.let { NotificationHelper.notifierProcheAlerte(it, pa) }
+                            }
                         }
                         else -> {
                             val notif = gson.fromJson(charge, NotificationCitoyen::class.java)
@@ -140,6 +160,8 @@ object MqttManager {
     private fun sAbonner(uid: String) {
         try {
             client?.subscribe(topic(uid), 1)
+            // Alertes des proches (QoS 2, comme la publication backend).
+            client?.subscribe(topicProchesAlerte(uid), 2)
         } catch (e: MqttException) {
             Log.e(TAG, "Abonnement au topic impossible", e)
         }
@@ -182,6 +204,11 @@ object MqttManager {
         } catch (e: MqttException) {
             Log.e(TAG, "Abonnement position secouriste impossible", e)
         }
+    }
+
+    /** Efface l'alerte d'un proche affichée (fermeture de la bannière sur la carte). */
+    fun effacerProcheAlerte() {
+        _procheAlerte.postValue(null)
     }
 
     /**

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
+<com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    app:cardCornerRadius="10dp"
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/surface"
     app:strokeWidth="1dp"
     app:strokeColor="@color/border">
 
@@ -18,29 +18,57 @@
         android:orientation="vertical"
         android:padding="14dp">
 
-        <TextView
-            android:id="@+id/tv_invite_par"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="@color/text_primary"
-            tools:text="Aline Fabrizi vous a invité" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <TextView
-            android:id="@+id/tv_email"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="13sp"
-            android:textColor="@color/text_secondary"
-            tools:text="aline@alerte.cd" />
+            <TextView
+                android:id="@+id/tv_initiales"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_avatar"
+                android:gravity="center"
+                android:textColor="@color/red_primary"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="AF" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="14dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_invite_par"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary"
+                    tools:text="Aline Fabrizi vous a invité" />
+
+                <TextView
+                    android:id="@+id/tv_invite_sous_titre"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/proches_invite_sous_titre"
+                    android:textSize="13sp"
+                    android:textColor="@color/text_secondary" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="12dp">
+            android:layout_marginTop="14dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_refuser"
@@ -52,8 +80,7 @@
                 android:text="@string/proches_refuser"
                 android:textSize="13sp"
                 android:textColor="@color/red_primary"
-                app:strokeColor="@color/red_primary"
-                app:cornerRadius="8dp" />
+                app:strokeColor="@color/red_primary" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_accepter"
@@ -63,11 +90,10 @@
                 android:layout_marginStart="6dp"
                 android:text="@string/proches_accepter"
                 android:textSize="13sp"
-                app:backgroundTint="@color/green_confirm"
-                app:cornerRadius="8dp" />
+                app:backgroundTint="@color/green_confirm" />
 
         </LinearLayout>
 
     </LinearLayout>
 
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

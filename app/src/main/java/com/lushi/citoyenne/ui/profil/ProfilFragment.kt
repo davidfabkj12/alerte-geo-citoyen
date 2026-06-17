@@ -53,12 +53,24 @@ class ProfilFragment : Fragment() {
     }
 
     private fun afficherIdentite() {
-        binding.tvNom.text = tokenManager.getUserName().ifBlank { "-" }
+        val nom = tokenManager.getUserName().ifBlank { "-" }
+        binding.tvNom.text = nom
+        binding.tvInitiales.text = initiales(nom)
         binding.tvEmail.text = tokenManager.getEmail().ifBlank { "-" }
         binding.tvTelephone.text = tokenManager.getTelephone().ifBlank { "-" }
         binding.tvRole.text = when (tokenManager.getUserRole()) {
             "citoyen" -> getString(R.string.profil_role_citoyen)
             else      -> tokenManager.getUserRole() ?: getString(R.string.profil_role_citoyen)
+        }
+    }
+
+    /** Initiales (1 à 2 lettres) tirées du nom complet, pour l'avatar. */
+    private fun initiales(nomComplet: String): String {
+        val mots = nomComplet.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        return when {
+            mots.isEmpty() -> "?"
+            mots.size == 1 -> mots[0].take(1).uppercase()
+            else -> (mots.first().take(1) + mots.last().take(1)).uppercase()
         }
     }
 

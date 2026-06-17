@@ -40,6 +40,7 @@
                         android:textColor="@color/text_primary" />
 
                     <LinearLayout
+                        android:id="@+id/layout_mqtt_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
@@ -251,20 +252,40 @@
                 android:gravity="center"
                 android:layout_marginTop="36dp">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_sos"
-                    android:layout_width="160dp"
-                    android:layout_height="160dp"
-                    android:text="SOS"
-                    android:textSize="34sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/white"
-                    android:backgroundTint="@color/red_primary"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    app:cornerRadius="80dp"
-                    app:rippleColor="#99FFFFFF"
-                    app:elevation="4dp" />
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_sos"
+                        android:layout_width="160dp"
+                        android:layout_height="160dp"
+                        android:layout_gravity="center"
+                        android:text="SOS"
+                        android:textSize="34sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/white"
+                        android:backgroundTint="@color/red_primary"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        app:cornerRadius="80dp"
+                        app:rippleColor="#99FFFFFF"
+                        app:elevation="4dp" />
+
+                    <!-- Anneau de progression du maintien (3 s) autour du bouton. -->
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:id="@+id/progress_sos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:visibility="invisible"
+                        android:progress="0"
+                        app:indicatorColor="@color/white"
+                        app:indicatorInset="0dp"
+                        app:indicatorSize="180dp"
+                        app:trackColor="@android:color/transparent"
+                        app:trackThickness="8dp" />
+                </FrameLayout>
 
                 <TextView
                     android:layout_width="wrap_content"

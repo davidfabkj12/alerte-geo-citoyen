@@ -32,4 +32,16 @@ object StatutAlerteUi {
         "annulee"    -> R.color.status_closed
         else         -> R.color.status_waiting
     }
+
+    /** Fond clair assorti pour les pastilles de statut (chip doux : fond pâle + texte [couleur]). */
+    @ColorRes
+    fun couleurFond(statut: String): Int = when (statut) {
+        "en_attente" -> R.color.status_waiting_bg
+        "en_cours"   -> R.color.status_active_bg
+        "en_route"   -> R.color.status_enroute_bg
+        "sur_place"  -> R.color.status_onsite_bg
+        "cloture"    -> R.color.status_closed_bg
+        "annulee"    -> R.color.status_closed_bg
+        else         -> R.color.status_waiting_bg
+    }
 }

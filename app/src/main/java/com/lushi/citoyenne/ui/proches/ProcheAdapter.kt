@@ -1,6 +1,7 @@
 package com.lushi.citoyenne.ui.proches
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
@@ -32,14 +33,35 @@ class ProcheAdapter(
         fun bind(proche: Proche) {
             val ctx = binding.root.context
             binding.tvNom.text = "${proche.prenom} ${proche.nom}".trim()
-            binding.tvEmail.text = proche.email
+            binding.tvInitiales.text = initiales(proche.prenom, proche.nom)
 
-            binding.tvStatut.setText(StatutProcheUi.libelle(proche.statut_invitation))
-            binding.tvStatut.setBackgroundColor(
-                ContextCompat.getColor(ctx, StatutProcheUi.couleur(proche.statut_invitation))
-            )
+            // Téléphone seulement s'il est connu (utile en urgence) ; sinon ligne masquée.
+            val tel = proche.telephone?.trim().orEmpty()
+            binding.tvTelephone.text = tel
+            binding.tvTelephone.visibility = if (tel.isEmpty()) View.GONE else View.VISIBLE
+
+            // Pastille uniquement pour une invitation encore en attente. Un proche déjà
+            // accepté n'a pas besoin de libellé « actif » (il est sous « Mes proches »).
+            if (proche.statut_invitation == "invite") {
+                binding.tvStatut.visibility = View.VISIBLE
+                binding.tvStatut.setText(StatutProcheUi.libelle(proche.statut_invitation))
+                binding.tvStatut.setTextColor(
+                    ContextCompat.getColor(ctx, StatutProcheUi.couleur(proche.statut_invitation))
+                )
+                binding.tvStatut.backgroundTintList = ContextCompat.getColorStateList(
+                    ctx, StatutProcheUi.couleurFond(proche.statut_invitation)
+                )
+            } else {
+                binding.tvStatut.visibility = View.GONE
+            }
 
             binding.btnRetirer.setOnClickListener { onRetirer(proche) }
+        }
+
+        private fun initiales(prenom: String, nom: String): String {
+            val p = prenom.trim().firstOrNull()?.uppercase() ?: ""
+            val n = nom.trim().firstOrNull()?.uppercase() ?: ""
+            return (p + n).ifBlank { "?" }
         }
     }
 

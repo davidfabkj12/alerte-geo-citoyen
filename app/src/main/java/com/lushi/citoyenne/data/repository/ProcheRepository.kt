@@ -2,6 +2,7 @@ package com.lushi.citoyenne.data.repository
 
 import com.google.gson.Gson
 import com.lushi.citoyenne.data.local.TokenManager
+import com.lushi.citoyenne.data.model.CitoyenRecherche
 import com.lushi.citoyenne.data.model.Invitation
 import com.lushi.citoyenne.data.model.InviterProcheRequest
 import com.lushi.citoyenne.data.model.Proche
@@ -31,6 +32,15 @@ class ProcheRepository(
             AuthResult.Success(response.body()!!.data ?: emptyList())
         } else {
             AuthResult.Error(messageErreur(response, "Impossible de charger les invitations"))
+        }
+    }
+
+    suspend fun rechercher(q: String): AuthResult<List<CitoyenRecherche>> = appel { token ->
+        val response = apiService.rechercherCitoyens(token, q)
+        if (response.isSuccessful && response.body()?.success == true) {
+            AuthResult.Success(response.body()!!.data ?: emptyList())
+        } else {
+            AuthResult.Error(messageErreur(response, "Recherche impossible"))
         }
     }
 

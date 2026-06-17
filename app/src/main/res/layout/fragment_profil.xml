@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
+        android:paddingHorizontal="20dp"
         android:paddingTop="32dp"
         android:paddingBottom="32dp">
 
@@ -20,18 +20,18 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/profil_titre"
-            android:textSize="22sp"
+            android:textSize="24sp"
             android:textStyle="bold"
             android:textColor="@color/text_primary" />
 
         <!-- Carte identité -->
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            app:cardCornerRadius="10dp"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardBackgroundColor="@color/surface"
             app:strokeWidth="1dp"
             app:strokeColor="@color/border">
 
@@ -39,35 +39,40 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="20dp">
 
-                <!-- En-tête : avatar + nom -->
+                <!-- En-tête : avatar à initiales + nom + rôle -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
 
-                    <ImageView
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
-                        android:src="@drawable/user_24"
-                        android:background="@drawable/bg_icon_circle"
-                        android:padding="13dp"
-                        android:contentDescription="@string/profil" />
+                    <TextView
+                        android:id="@+id/tv_initiales"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_avatar"
+                        android:gravity="center"
+                        android:textColor="@color/red_primary"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        tools:text="AF" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="14dp"
+                        android:layout_marginStart="16dp"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/tv_nom"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textSize="18sp"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:textSize="19sp"
                             android:textStyle="bold"
                             android:textColor="@color/text_primary"
                             tools:text="Aline Fabrizi" />
@@ -76,10 +81,15 @@
                             android:id="@+id/tv_role"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="4dp"
+                            android:background="@drawable/bg_pill_statut"
+                            android:backgroundTint="@color/red_light"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
                             android:text="@string/profil_role_citoyen"
-                            android:textSize="13sp"
-                            android:textColor="@color/text_secondary" />
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/red_primary" />
 
                     </LinearLayout>
 
@@ -88,7 +98,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginVertical="16dp"
+                    android:layout_marginVertical="18dp"
                     android:background="@color/divider" />
 
                 <!-- Email -->
@@ -123,7 +133,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="14dp">
+                    android:layout_marginTop="16dp">
 
                     <ImageView
                         android:layout_width="18dp"
@@ -146,13 +156,14 @@
 
             </LinearLayout>
 
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Section Mes alertes -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
+            android:layout_marginBottom="2dp"
             android:text="@string/mes_alertes_titre"
             android:textSize="16sp"
             android:textStyle="bold"
@@ -164,7 +175,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="20dp"
-            android:indeterminateTint="@color/text_secondary"
+            android:indeterminateTint="@color/red_primary"
             android:visibility="gone" />
 
         <TextView
@@ -202,17 +213,18 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="@string/reessayer"
-                app:cornerRadius="8dp" />
+                android:text="@string/reessayer" />
 
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.lushi.citoyenne.ui.common.MaxHeightRecyclerView
             android:id="@+id/rv_alertes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:nestedScrollingEnabled="false"
+            android:layout_marginTop="16dp"
+            android:nestedScrollingEnabled="true"
+            android:scrollbars="vertical"
+            app:maxHeight="300dp"
             tools:listitem="@layout/item_alerte_historique" />
 
         <!-- Déconnexion -->
@@ -220,13 +232,12 @@
             android:id="@+id/btn_deconnexion"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_marginTop="28dp"
             android:text="@string/btn_deconnexion"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textColor="@color/red_primary"
-            app:strokeColor="@color/red_primary"
-            app:cornerRadius="8dp" />
+            app:strokeColor="@color/red_primary" />
 
     </LinearLayout>
 

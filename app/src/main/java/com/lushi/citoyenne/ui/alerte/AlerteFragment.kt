@@ -1,12 +1,19 @@
 package com.lushi.citoyenne.ui.alerte
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -18,6 +25,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.lushi.citoyenne.BuildConfig
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
@@ -37,6 +45,38 @@ class AlerteFragment : Fragment() {
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private var locationCallback: LocationCallback? = null
     private var telSecouriste: String? = null
+
+    // Maintien prolongé du bouton SOS (anti-déclenchement accidentel).
+    private var sosAnimator: ValueAnimator? = null
+    private var sosComplet = false
+
+    // --- Garde-fou « anti-retour » du statut affiché ---
+    // L'écran reçoit le statut de deux sources concurrentes : les notifications MQTT
+    // (temps réel) et la restauration via mes-alertes (asynchrone, rejouée à chaque
+    // retour sur l'onglet). Sans garde-fou, une réponse mes-alertes arrivée en retard
+    // peut écraser un statut plus récent (ex. revenir à « en attente » après clôture).
+    // On interdit donc tout statut de rang inférieur au dernier appliqué. Le compteur
+    // est remis à zéro à chaque nouvelle alerte (état Success) et au retour à l'état Idle.
+    private val rangStatut = mapOf(
+        "en_attente" to 0, "en_cours" to 1, "en_route" to 2,
+        "sur_place" to 3, "cloture" to 4, "annulee" to 4
+    )
+    private var statutCourant: String? = null
+
+    /**
+     * Applique un statut à l'écran s'il est au moins aussi avancé que le dernier
+     * appliqué (jamais de retour en arrière). Ignore les statuts inconnus.
+     */
+    private fun appliquerStatut(statut: String, telephone: String?, organisation: String?) {
+        val rangNouveau = rangStatut[statut] ?: return
+        val rangActuel = statutCourant?.let { rangStatut[it] } ?: -1
+        if (rangNouveau < rangActuel) return
+        statutCourant = statut
+        afficherStatutTempsReel(statut)
+        telephone?.let { telSecouriste = it }
+        majBoutonAppel(statut)
+        afficherOrganisation(statut, organisation)
+    }
 
     private val viewModel: AlerteViewModel by viewModels {
         val tokenManager = TokenManager(requireContext())
@@ -68,6 +108,12 @@ class AlerteFragment : Fragment() {
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
 
+        // Infos techniques (état MQTT, coordonnées GPS brutes) réservées au dev :
+        // visibles seulement en build debug, masquées en production.
+        if (!BuildConfig.DEBUG) {
+            binding.layoutMqttStatus.visibility = View.GONE
+        }
+
         setupObservers()
         setupListeners()
         requestLocationPermission()
@@ -89,15 +135,11 @@ class AlerteFragment : Fragment() {
             binding.tvMqttStatus.text = getString(libelle)
         }
 
-        // Mise à jour de statut reçue en temps réel via MQTT.
+        // Mise à jour de statut reçue en temps réel via MQTT. Le garde-fou anti-retour
+        // (appliquerStatut) empêche un statut plus ancien d'écraser un plus récent.
         MqttManager.notification.observe(viewLifecycleOwner) { notif ->
             if (notif != null) {
-                afficherStatutTempsReel(notif.statut)
-                // Mémoriser le numéro du secouriste pour le bouton « Appeler ».
-                notif.secouriste?.telephone?.let { telSecouriste = it }
-                majBoutonAppel(notif.statut)
-                // Mentionner la maison mère du secouriste, si connue.
-                afficherOrganisation(notif.statut, notif.secouriste?.organisation)
+                appliquerStatut(notif.statut, notif.secouriste?.telephone, notif.secouriste?.organisation)
             }
         }
 
@@ -110,9 +152,14 @@ class AlerteFragment : Fragment() {
                     binding.btnSos.alpha = 0.5f
                 }
                 is GpsState.Ready -> {
-                    binding.tvGpsStatus.text = getString(R.string.label_gps_ready) +
-                            " (${String.format("%.4f", state.latitude)}, " +
-                            "${String.format("%.4f", state.longitude)})"
+                    // En prod : message simple. En debug : coordonnées brutes pour le dev.
+                    binding.tvGpsStatus.text = if (BuildConfig.DEBUG) {
+                        getString(R.string.label_gps_ready) +
+                                " (${String.format("%.4f", state.latitude)}, " +
+                                "${String.format("%.4f", state.longitude)})"
+                    } else {
+                        getString(R.string.label_gps_ready)
+                    }
                     binding.progressGps.visibility = View.GONE
                     binding.btnSos.isEnabled = true
                     binding.btnSos.alpha = 1.0f
@@ -133,6 +180,7 @@ class AlerteFragment : Fragment() {
                     binding.cardStatut.visibility = View.GONE
                     binding.btnAppelerSecouriste.visibility = View.GONE
                     telSecouriste = null
+                    statutCourant = null
                 }
                 is AlerteUiState.Loading -> {
                     binding.btnSos.isEnabled = false
@@ -141,28 +189,41 @@ class AlerteFragment : Fragment() {
                 is AlerteUiState.Success -> {
                     binding.btnSos.alpha = 1.0f
                     binding.cardStatut.visibility = View.VISIBLE
-                    // Alerte tout juste créée : en_attente → annulation encore possible.
                     binding.btnAnnuler.isEnabled = true
-                    binding.btnAnnuler.visibility = View.VISIBLE
-                    binding.tvAnnulerInfo.visibility = View.GONE
-                    binding.btnAppelerSecouriste.visibility = View.GONE
-                    binding.tvAlerteStatut.text = "Alerte envoyée - en attente de prise en charge"
+                    // `Success` est une valeur « collante » : elle est re-livrée à chaque
+                    // recréation du fragment (retour depuis l'onglet Carte) alors que le
+                    // ViewModel survit. Mais elle ne porte que l'état initial « en_attente ».
+                    // On consulte donc la dernière notification MQTT (qui, elle, suit la
+                    // progression réelle) pour cette même alerte : si elle a déjà avancé,
+                    // on affiche le vrai statut au lieu de retomber sur « en attente ».
+                    val live = MqttManager.notification.value
+                    val pourCetteAlerte = live != null && live.alerte_id == state.alerte.id
+                    statutCourant = null
+                    appliquerStatut(
+                        if (pourCetteAlerte) live!!.statut else "en_attente",
+                        if (pourCetteAlerte) live!!.secouriste?.telephone else null,
+                        if (pourCetteAlerte) live!!.secouriste?.organisation else null
+                    )
                 }
                 is AlerteUiState.Active -> {
-                    // Alerte active retrouvée au lancement : réafficher selon son statut réel.
+                    // Alerte active retrouvée au lancement (ou retour d'onglet) : réafficher
+                    // selon son statut réel. Cette réponse mes-alertes peut être en retard
+                    // sur la réalité ; le garde-fou empêche tout retour en arrière.
                     binding.btnSos.isEnabled = true
                     binding.btnSos.alpha = 1.0f
                     binding.btnAnnuler.isEnabled = true
-                    afficherStatutTempsReel(state.alerte.statut)
-                    afficherOrganisation(state.alerte.statut, state.alerte.secouriste?.organisation)
-                    // Si déjà prise en charge : reprendre le suivi du secouriste (carte +
+                    val a = state.alerte
+                    // Restauration = simple amorçage : le garde-fou empêche d'écraser un
+                    // statut temps réel plus récent (ex. clôture déjà reçue via MQTT).
+                    appliquerStatut(a.statut, a.secouriste?.telephone, a.secouriste?.organisation)
+                    // Si toujours prise en charge : reprendre le suivi du secouriste (carte +
                     // bouton appel) via MQTT, à partir des infos renvoyées par mes-alertes.
-                    val sec = state.alerte.secouriste
-                    if (sec != null && state.alerte.statut in setOf("en_cours", "en_route", "sur_place")) {
+                    val sec = a.secouriste
+                    if (sec != null && statutCourant in setOf("en_cours", "en_route", "sur_place")) {
                         MqttManager.restaurerSuivi(
                             NotificationCitoyen(
-                                alerte_id = state.alerte.id,
-                                statut = state.alerte.statut,
+                                alerte_id = a.id,
+                                statut = a.statut,
                                 timestamp = null,
                                 secouriste = sec
                             )
@@ -225,6 +286,7 @@ class AlerteFragment : Fragment() {
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupListeners() {
         binding.toggleType.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -239,9 +301,16 @@ class AlerteFragment : Fragment() {
             }
         }
 
-        binding.btnSos.setOnClickListener {
-            val description = binding.etDescription.text?.toString()?.trim()?.ifBlank { null }
-            viewModel.envoyerAlerte(description)
+        // Déclenchement par MAINTIEN PROLONGÉ (3 s) : un simple tap ne fait rien, pour
+        // éviter les envois accidentels (poche, enfant qui joue…). Un anneau se remplit.
+        binding.btnSos.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { v.isPressed = true; demarrerMaintienSos(); true }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false; annulerMaintienSos(); true
+                }
+                else -> false
+            }
         }
 
         binding.btnAnnuler.setOnClickListener {
@@ -252,6 +321,49 @@ class AlerteFragment : Fragment() {
         binding.btnAppelerSecouriste.setOnClickListener {
             requireContext().appeler(telSecouriste)
         }
+    }
+
+    // ── Maintien prolongé du bouton SOS (3 s) ──────────────────────────────────
+
+    /** Démarre le remplissage de l'anneau ; au bout de 3 s, envoie l'alerte. */
+    private fun demarrerMaintienSos() {
+        sosAnimator?.cancel()
+        sosComplet = false
+        binding.progressSos.progress = 0
+        binding.progressSos.visibility = View.VISIBLE
+        sosAnimator = ValueAnimator.ofInt(0, 100).apply {
+            duration = 3000L
+            interpolator = LinearInterpolator()
+            addUpdateListener { anim ->
+                val p = anim.animatedValue as Int
+                _binding?.progressSos?.progress = p
+                if (p >= 100) sosComplet = true
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (sosComplet && _binding != null) declencherEnvoiSos()
+                }
+            })
+            start()
+        }
+    }
+
+    /** Relâché avant la fin : on annule, rien n'est envoyé. */
+    private fun annulerMaintienSos() {
+        if (sosComplet) return // déjà parti à 100 %
+        sosAnimator?.cancel()
+        sosAnimator = null
+        _binding?.progressSos?.apply { progress = 0; visibility = View.INVISIBLE }
+    }
+
+    private fun declencherEnvoiSos() {
+        sosAnimator = null
+        binding.progressSos.visibility = View.INVISIBLE
+        binding.progressSos.progress = 0
+        binding.btnSos.isPressed = false
+        binding.btnSos.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        val description = binding.etDescription.text?.toString()?.trim()?.ifBlank { null }
+        viewModel.envoyerAlerte(description)
     }
 
     /** Affiche le bouton « Appeler » uniquement si l'alerte est prise en charge et qu'on a un numéro. */
@@ -311,6 +423,8 @@ class AlerteFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        sosAnimator?.cancel()
+        sosAnimator = null
         locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
         _binding = null
     }

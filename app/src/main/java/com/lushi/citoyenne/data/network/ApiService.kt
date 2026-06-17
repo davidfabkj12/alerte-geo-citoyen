@@ -12,6 +12,7 @@ import com.lushi.citoyenne.data.model.InvitationsResponse
 import com.lushi.citoyenne.data.model.InviterProcheRequest
 import com.lushi.citoyenne.data.model.RepondreInvitationRequest
 import com.lushi.citoyenne.data.model.ProcheActionResponse
+import com.lushi.citoyenne.data.model.RechercheResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -20,6 +21,7 @@ import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiService {
 
@@ -55,6 +57,12 @@ interface ApiService {
     suspend fun invitationsRecues(
         @Header("Authorization") token: String
     ): Response<InvitationsResponse>
+
+    @GET("proches/recherche")
+    suspend fun rechercherCitoyens(
+        @Header("Authorization") token: String,
+        @Query("q") q: String
+    ): Response<RechercheResponse>
 
     @POST("proches")
     suspend fun inviterProche(

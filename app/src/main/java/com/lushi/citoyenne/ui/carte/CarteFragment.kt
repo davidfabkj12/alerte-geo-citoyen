@@ -16,6 +16,7 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.lushi.citoyenne.R
+import com.lushi.citoyenne.data.model.ProcheAlerteNotif
 import com.lushi.citoyenne.data.network.MqttManager
 import com.lushi.citoyenne.databinding.FragmentCarteBinding
 import com.lushi.citoyenne.util.appeler
@@ -39,8 +40,10 @@ class CarteFragment : Fragment() {
     private var markerCitoyen: Marker? = null
     private var markerAlerte: Marker? = null
     private var markerSecouriste: Marker? = null
+    private var markerProcheAlerte: Marker? = null
     private var positionActuelle: GeoPoint? = null
     private var positionSecouriste: GeoPoint? = null
+    private var positionProcheAlerte: GeoPoint? = null
     private var telSecouriste: String? = null
     // Cadrage automatique sur les deux marqueurs : une seule fois à l'apparition du secouriste.
     private var cadreSurSecouriste = false
@@ -71,6 +74,12 @@ class CarteFragment : Fragment() {
         MqttManager.positionSecouriste.observe(viewLifecycleOwner) { pos ->
             if (pos == null) retirerMarkerSecouriste()
             else afficherMarkerSecouriste(pos.latitude, pos.longitude)
+        }
+
+        // Alerte déclenchée par un proche : marqueur + bannière sur la carte.
+        MqttManager.procheAlerte.observe(viewLifecycleOwner) { pa ->
+            if (pa?.latitude != null && pa.longitude != null) afficherProcheAlerte(pa)
+            else masquerProcheAlerte()
         }
 
         // Identité + statut du secouriste, pour la bannière d'info.
@@ -131,7 +140,61 @@ class CarteFragment : Fragment() {
         binding.btnAppelerSecouriste.setOnClickListener {
             requireContext().appeler(telSecouriste)
         }
+
+        // Bannière alerte d'un proche : clic = recentrer dessus, fermer = masquer.
+        binding.cardProcheAlerte.setOnClickListener {
+            positionProcheAlerte?.let {
+                binding.mapView.controller.animateTo(it)
+                binding.mapView.controller.setZoom(17.0)
+            }
+        }
+        binding.btnFermerProcheAlerte.setOnClickListener { MqttManager.effacerProcheAlerte() }
     }
+
+    /** Affiche le marqueur et la bannière de l'alerte d'un proche, et cadre dessus. */
+    private fun afficherProcheAlerte(pa: ProcheAlerteNotif) {
+        val lat = pa.latitude ?: return
+        val lng = pa.longitude ?: return
+        val point = GeoPoint(lat, lng)
+        positionProcheAlerte = point
+
+        val nom = listOfNotNull(pa.prenom, pa.nom).joinToString(" ")
+            .ifBlank { getString(R.string.proche_alerte_defaut) }
+        binding.cardProcheAlerte.visibility = View.VISIBLE
+        binding.tvProcheAlerteNom.text = getString(R.string.proche_alerte_titre, nom)
+        binding.tvProcheAlerteType.text =
+            getString(R.string.proche_alerte_carte_type, libelleType(pa.type))
+
+        if (markerProcheAlerte == null) {
+            markerProcheAlerte = Marker(binding.mapView).apply {
+                icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_marker_alerte)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            }
+            binding.mapView.overlays.add(markerProcheAlerte)
+        }
+        markerProcheAlerte?.apply { position = point; title = nom }
+        binding.mapView.invalidate()
+        binding.mapView.controller.animateTo(point)
+        binding.mapView.controller.setZoom(16.0)
+    }
+
+    private fun masquerProcheAlerte() {
+        binding.cardProcheAlerte.visibility = View.GONE
+        markerProcheAlerte?.let { binding.mapView.overlays.remove(it) }
+        markerProcheAlerte = null
+        positionProcheAlerte = null
+        binding.mapView.invalidate()
+    }
+
+    private fun libelleType(type: String?): String = getString(
+        when (type) {
+            "medical"  -> R.string.incident_medical
+            "securite" -> R.string.incident_securite
+            "incendie" -> R.string.incident_incendie
+            "accident" -> R.string.incident_accident
+            else       -> R.string.incident_autre
+        }
+    )
 
     private fun demarrerLocalisation() {
         if (ContextCompat.checkSelfPermission(

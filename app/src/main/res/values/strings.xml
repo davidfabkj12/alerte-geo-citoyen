@@ -19,7 +19,7 @@
 
     <!-- Alerte -->
     <string name="sos_label">Envoyer une alerte</string>
-    <string name="sos_hint">Appuyez pour alerter les secours</string>
+    <string name="sos_hint">Maintenez 3 secondes pour alerter les secours</string>
     <string name="label_type_incident">Type d\'incident</string>
     <string name="label_description">Description (optionnel)</string>
     <string name="label_gps_searching">Localisation en cours…</string>
@@ -82,6 +82,24 @@
     <string name="proches_statut_refuse">Invitation refusée</string>
     <string name="proches_statut_revoque">Révoqué</string>
     <string name="proches_invite_par">%1$s vous a invité</string>
+    <string name="proches_invite_sous_titre">à rejoindre son réseau de proches</string>
+    <string name="proches_invite_envoye">Invité</string>
+
+    <!-- Notification : alerte d'un proche -->
+    <string name="canal_proches_nom">Alertes des proches</string>
+    <string name="canal_proches_desc">Quand un proche de votre réseau déclenche une alerte</string>
+    <string name="proche_alerte_titre">%1$s a besoin d\'aide</string>
+    <string name="proche_alerte_texte">Alerte %1$s déclenchée. Touchez pour ouvrir.</string>
+    <string name="proche_alerte_defaut">Un proche</string>
+    <string name="proche_alerte_carte_type">Alerte %1$s - touchez pour localiser</string>
+    <string name="fermer">Fermer</string>
+
+    <!-- Recherche de proches -->
+    <string name="recherche_titre">Rechercher un proche</string>
+    <string name="recherche_hint">Nom, e-mail ou téléphone</string>
+    <string name="recherche_invite">Recherchez une personne par nom, e-mail ou téléphone pour l\'inviter dans votre réseau.</string>
+    <string name="recherche_aucun_resultat">Aucun résultat pour « %1$s »</string>
+
     <string name="annuler">Annuler</string>
 
     <!-- Erreurs -->

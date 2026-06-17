@@ -2,6 +2,7 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background">
@@ -76,6 +77,75 @@
         </LinearLayout>
 
     </androidx.cardview.widget.CardView>
+
+    <!-- Bannière « un proche a déclenché une alerte » (masquée par défaut) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_proche_alerte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="84dp"
+        android:visibility="gone"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="@color/red_light"
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/red_primary">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="12dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_marker_alerte"
+                android:contentDescription="@string/proche_alerte_defaut" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginStart="12dp">
+
+                <TextView
+                    android:id="@+id/tv_proche_alerte_nom"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/red_dark"
+                    tools:text="Aline Fabrizi a besoin d'aide" />
+
+                <TextView
+                    android:id="@+id/tv_proche_alerte_type"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="12sp"
+                    android:textColor="@color/red_primary"
+                    tools:text="Alerte médicale - touchez pour localiser" />
+
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_fermer_proche_alerte"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/fermer"
+                android:textSize="12sp"
+                android:textColor="@color/red_primary"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp" />
+
+        </LinearLayout>
+
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Bouton recentrer -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton android:id="@+id/fab_recenter"

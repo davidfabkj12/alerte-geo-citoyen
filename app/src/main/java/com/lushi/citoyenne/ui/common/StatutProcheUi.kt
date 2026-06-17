@@ -25,4 +25,13 @@ object StatutProcheUi {
         "revoque" -> R.color.status_closed
         else      -> R.color.status_waiting
     }
+
+    /** Fond clair assorti pour les pastilles douces (fond pâle + texte [couleur]). */
+    @ColorRes
+    fun couleurFond(statut: String): Int = when (statut) {
+        "accepte" -> R.color.green_light
+        "refuse"  -> R.color.status_closed_bg
+        "revoque" -> R.color.status_closed_bg
+        else      -> R.color.status_waiting_bg
+    }
 }

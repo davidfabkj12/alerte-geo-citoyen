@@ -1,10 +1,15 @@
 package com.lushi.citoyenne  // ← ton package exact
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -18,6 +23,11 @@ import com.lushi.citoyenne.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        /** Extra d'Intent : ouvrir directement l'onglet Carte (tap sur une notif de proche). */
+        const val EXTRA_OUVRIR_CARTE = "ouvrir_carte"
+    }
+
     private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,6 +40,12 @@ class MainActivity : AppCompatActivity() {
         val navController = navHostFragment.navController
 
         binding.bottomNav.setupWithNavController(navController)
+
+        // La recherche de proches est une page plein écran : on masque la barre du bas.
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            binding.bottomNav.visibility =
+                if (destination.id == R.id.nav_recherche_proche) View.GONE else View.VISIBLE
+        }
 
         // Edge-to-edge (targetSdk 35) : on repousse le contenu sous la barre de statut
         // et la barre de nav au-dessus de la barre de gestes, sur tous les appareils.
@@ -63,7 +79,37 @@ class MainActivity : AppCompatActivity() {
 
         // Ouvre la connexion temps réel pour recevoir les mises à jour d'alertes.
         // Idempotent : une rotation d'écran ne relance pas la connexion.
-        TokenManager(this).getUserId()?.let { MqttManager.connecter(it) }
+        TokenManager(this).getUserId()?.let { MqttManager.connecter(this, it) }
+
+        demanderPermissionNotifications()
+        gererIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        gererIntent(intent)
+    }
+
+    /** Ouvre l'onglet Carte si l'app a été lancée via une notification d'alerte d'un proche. */
+    private fun gererIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OUVRIR_CARTE, false) == true) {
+            binding.bottomNav.selectedItemId = R.id.nav_carte
+        }
+    }
+
+    private val permissionNotifLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* refus possible : les alertes des proches ne s'afficheront pas, sans planter */ }
+
+    /** Demande POST_NOTIFICATIONS (Android 13+) pour afficher les alertes des proches. */
+    private fun demanderPermissionNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     /** Ferme la session (MQTT + token) et renvoie à l'écran de login. */

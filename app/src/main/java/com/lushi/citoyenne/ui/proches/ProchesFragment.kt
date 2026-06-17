@@ -1,15 +1,13 @@
 package com.lushi.citoyenne.ui.proches
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.Toast
-import androidx.core.view.setPadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.lushi.citoyenne.R
@@ -55,7 +53,9 @@ class ProchesFragment : Fragment() {
         binding.rvInvitations.layoutManager = LinearLayoutManager(requireContext())
         binding.rvInvitations.adapter = invitationAdapter
 
-        binding.fabAjouter.setOnClickListener { afficherDialogAjout() }
+        binding.fabAjouter.setOnClickListener {
+            findNavController().navigate(R.id.action_proches_to_recherche)
+        }
         binding.btnReessayerProches.setOnClickListener { viewModel.charger() }
 
         observer()
@@ -91,31 +91,6 @@ class ProchesFragment : Fragment() {
                 viewModel.messageConsomme()
             }
         }
-    }
-
-    private fun afficherDialogAjout() {
-        val champ = EditText(requireContext()).apply {
-            hint = getString(R.string.proches_dialog_email_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setPadding(48)
-        }
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.proches_dialog_titre)
-            .setMessage(R.string.proches_dialog_message)
-            .setView(champ)
-            .setNegativeButton(R.string.annuler, null)
-            .setPositiveButton(R.string.proches_inviter) { _, _ ->
-                val email = champ.text.toString().trim()
-                if (android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    viewModel.inviter(email)
-                } else {
-                    Toast.makeText(
-                        requireContext(), R.string.proches_email_invalide, Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-            .show()
     }
 
     private fun confirmerRetrait(proche: Proche) {
