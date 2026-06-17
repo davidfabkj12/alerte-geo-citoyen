@@ -46,7 +46,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="64dp"
-        android:background="@color/white"
+        android:background="@color/surface"
         app:itemIconTint="@drawable/bottom_nav_tint"
         app:itemTextColor="@drawable/bottom_nav_tint"
         app:labelVisibilityMode="unlabeled"

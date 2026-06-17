@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette nuit : seules les couleurs sémantiques changent. Le rouge d'urgence
+         (red_primary) et le blanc des textes sur fond coloré restent identiques. -->
+
+    <!-- Surfaces -->
+    <color name="background">#121316</color>
+    <color name="surface">#1E2126</color>
+    <color name="divider">#262B32</color>
+    <color name="border">#2C313A</color>
+
+    <!-- Typographie -->
+    <color name="text_primary">#ECEFF1</color>
+    <color name="text_secondary">#9AA3AD</color>
+    <color name="text_hint">#6B7480</color>
+
+    <!-- Fonds clairs assombris pour ne pas éblouir sur fond noir -->
+    <color name="red_light">#3A1F1C</color>
+    <color name="green_light">#143226</color>
+    <color name="status_waiting_bg">#3A2E12</color>
+    <color name="status_active_bg">#3A1F1C</color>
+    <color name="status_enroute_bg">#15293A</color>
+    <color name="status_onsite_bg">#143226</color>
+    <color name="status_closed_bg">#262B32</color>
+</resources>
