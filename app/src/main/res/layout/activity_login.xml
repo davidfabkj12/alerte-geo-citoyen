@@ -22,7 +22,7 @@
             android:backgroundTint="@color/red_light"
             android:background="@drawable/bg_icon_circle"
             android:padding="12dp"
-            android:contentDescription="Logo Alerte Géo" />
+            android:contentDescription="Logo Lushisure" />
 
         <TextView
             android:layout_width="wrap_content"

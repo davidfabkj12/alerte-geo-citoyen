@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">Alerte Géo</string>
+    <string name="app_name">Lushisure</string>
 
     <!-- Auth -->
     <string name="login_title">Connexion</string>
@@ -108,7 +108,7 @@
     <string name="error_fields">Veuillez remplir tous les champs obligatoires</string>
     <string name="annuler_l_alerte">Annuler l\'alerte</string>
     <string name="annuler_pris_en_charge_info">Votre alerte a été prise en charge. Elle ne peut plus être annulée depuis l\'app : contactez directement le secouriste pour convenir d\'une annulation.</string>
-    <string name="alerte_g_o">Alerte Géo</string>
+    <string name="alerte_g_o">Lushisure</string>
     <string name="profil">Profil</string>
     <string name="gps">GPS</string>
     <string name="localisation_en_cours">Localisation en cours…</string>
