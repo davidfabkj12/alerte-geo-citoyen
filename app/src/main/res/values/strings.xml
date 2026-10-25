@@ -57,6 +57,11 @@
     <string name="label_role">Rôle</string>
     <string name="btn_deconnexion">Se déconnecter</string>
     <string name="mes_alertes_titre">Mes alertes récentes</string>
+    <string name="escalade_message">Aucun secouriste n\'est disponible près de vous pour l\'instant. Votre alerte reste active : elle sera transmise dès qu\'un secouriste se libère.</string>
+    <string name="escalade_appeler">Vous pouvez aussi appeler directement :</string>
+    <string name="envoyer_par_sms">Pas de réseau ? Envoyer l\'alerte par SMS</string>
+    <string name="sms_alerte">SOS Lushisure : %1$s. Position : https://maps.google.com/?q=%2$s,%3$s %4$s</string>
+    <string name="sms_indisponible">Aucune application SMS disponible.</string>
     <string name="aucune_alerte">Vous n\'avez pas encore déclenché d\'alerte.</string>
     <string name="erreur_chargement_alertes">Impossible de charger vos alertes</string>
 

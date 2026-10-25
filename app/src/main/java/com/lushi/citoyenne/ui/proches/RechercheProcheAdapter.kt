@@ -16,7 +16,7 @@ class RechercheProcheAdapter(
 
     private var invites: Set<String> = emptySet()
 
-    /** Met à jour la liste des emails déjà invités (bouton désactivé). */
+    /** Met à jour la liste des identifiants déjà invités (bouton désactivé). */
     fun majInvites(nouveau: Set<String>) {
         invites = nouveau
         notifyDataSetChanged()
@@ -36,10 +36,10 @@ class RechercheProcheAdapter(
 
         fun bind(c: CitoyenRecherche) {
             binding.tvNom.text = "${c.prenom} ${c.nom}".trim()
-            binding.tvContact.text = c.telephone?.takeIf { it.isNotBlank() } ?: c.email
+            binding.tvContact.text = c.contact.orEmpty()
             binding.tvInitiales.text = initiales(c.prenom, c.nom)
 
-            val dejaInvite = c.email in invites
+            val dejaInvite = c.id in invites
             binding.btnInviter.isEnabled = !dejaInvite
             binding.btnInviter.setText(
                 if (dejaInvite) R.string.proches_invite_envoye else R.string.proches_inviter

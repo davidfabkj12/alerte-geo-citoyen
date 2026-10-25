@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Production : tout le trafic est chiffré (HTTPS, MQTT sur wss/ssl). Le build
+     debug remplace ce fichier (src/debug/res/xml) pour autoriser le HTTP du réseau
+     local de développement. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

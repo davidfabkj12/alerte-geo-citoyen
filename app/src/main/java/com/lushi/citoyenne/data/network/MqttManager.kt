@@ -1,15 +1,20 @@
 package com.lushi.citoyenne.data.network
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
+import com.lushi.citoyenne.data.model.MqttIdentifiants
 import com.lushi.citoyenne.data.model.NotificationCitoyen
 import com.lushi.citoyenne.data.model.PositionSecouriste
 import com.lushi.citoyenne.data.model.ProcheAlerteNotif
 import com.lushi.citoyenne.util.NotificationHelper
+import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
+import org.eclipse.paho.client.mqttv3.IMqttToken
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
@@ -18,9 +23,13 @@ import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 
 /**
- * Client MQTT du citoyen. S'abonne à `notifications/citoyen/{userId}` (QoS 1)
- * pour recevoir en temps réel les changements de statut de ses alertes
- * (prise en charge, en route, sur place, clôture…).
+ * Client MQTT du citoyen. Avec ses identifiants personnels, il ne peut lire que
+ * ses propres topics :
+ * - `notifications/citoyen/{userId}` (QoS 1) : statut de ses alertes (prise en
+ *   charge, en route, sur place, clôture…) et escalade « aucun secouriste » ;
+ * - `suivi/citoyen/{userId}` (QoS 0) : position du secouriste qui intervient pour
+ *   lui (le backend ne la diffuse qu'à lui, et seulement pendant l'intervention) ;
+ * - `proches/alerte/{userId}` (QoS 2) : alerte déclenchée par un proche.
  *
  * On utilise le client Paho « pur » ([MqttAsyncClient]) plutôt que
  * `MqttAndroidClient` : ce dernier (paho.android.service 1.1.1) plante sur
@@ -31,15 +40,22 @@ import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 object MqttManager {
 
     private const val TAG = "MqttManager"
+    private const val DELAI_RELANCE_INITIAL_MS = 2_000L
+    private const val DELAI_RELANCE_MAX_MS = 60_000L
+
     private val gson = Gson()
     private val PRIS_EN_CHARGE = setOf("en_cours", "en_route", "sur_place")
 
     private var client: MqttAsyncClient? = null
     private var userId: String? = null
-    /** Topic de position du secouriste suivi (null si aucun suivi en cours). */
-    private var secouristeTopic: String? = null
     /** Contexte applicatif, pour poster les notifications système (alertes des proches). */
     private var appContext: Context? = null
+
+    // Paho ne se reconnecte tout seul qu'APRÈS une première connexion réussie : si le
+    // broker est injoignable au lancement (réseau absent, coupure), on réessaie nous-
+    // mêmes, avec un délai qui double jusqu'à 1 min.
+    private val relance = Handler(Looper.getMainLooper())
+    private var delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
 
     private val _connecte = MutableLiveData(false)
     /** true tant que la connexion au broker est établie. */
@@ -58,14 +74,17 @@ object MqttManager {
     val procheAlerte: LiveData<ProcheAlerteNotif?> = _procheAlerte
 
     private fun topic(uid: String) = "notifications/citoyen/$uid"
-    private fun topicPositionSecouriste(uid: String) = "secouristes/position/$uid"
+    private fun topicSuivi(uid: String) = "suivi/citoyen/$uid"
     private fun topicProchesAlerte(uid: String) = "proches/alerte/$uid"
 
     /**
-     * Ouvre la connexion et s'abonne au topic du citoyen. Idempotent :
-     * un appel répété pour le même utilisateur déjà connecté ne fait rien.
+     * Ouvre la connexion et s'abonne aux topics du citoyen. Idempotent : un appel
+     * répété pour le même utilisateur déjà connecté ne fait rien.
+     *
+     * [identifiants] : compte MQTT personnel (reçu au login). null : repli sur les
+     * identifiants partagés de la configuration (broker en ligne à compte unique).
      */
-    fun connecter(context: Context, uid: String) {
+    fun connecter(context: Context, uid: String, identifiants: MqttIdentifiants?) {
         appContext = context.applicationContext
         if (client?.isConnected == true && userId == uid) return
 
@@ -75,7 +94,8 @@ object MqttManager {
 
         // clientId STABLE (sans horodatage) : indispensable pour que le broker
         // reprenne la session persistante et délivre les messages QoS 1 mis en
-        // file pendant une coupure réseau. Un utilisateur = une connexion vive.
+        // file pendant une coupure réseau. (Le broker du projet impose de toute
+        // façon le nom d'utilisateur comme clientId.)
         val clientId = "citoyen-$uid"
         val nouveau = try {
             MqttAsyncClient(ApiClient.BROKER_URL, clientId, MemoryPersistence())
@@ -88,9 +108,6 @@ object MqttManager {
             override fun connectComplete(reconnect: Boolean, serverURI: String?) {
                 _connecte.postValue(true)
                 sAbonner(uid)
-                // Rétablir un éventuel suivi de secouriste (reconnexion, ou abonnement
-                // demandé avant que la connexion ne soit établie).
-                secouristeTopic?.let { reAbonnerSecouriste(it) }
             }
 
             override fun connectionLost(cause: Throwable?) {
@@ -103,7 +120,7 @@ object MqttManager {
                 try {
                     when {
                         topic == null -> return
-                        topic.startsWith("secouristes/position/") -> {
+                        topic.startsWith("suivi/citoyen/") -> {
                             val pos = gson.fromJson(charge, PositionSecouriste::class.java)
                             if (pos != null) _positionSecouriste.postValue(pos)
                         }
@@ -125,7 +142,7 @@ object MqttManager {
                         }
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Message MQTT illisible ($topic) : $charge", e)
+                    Log.e(TAG, "Message MQTT illisible ($topic)", e)
                 }
             }
 
@@ -140,26 +157,52 @@ object MqttManager {
             isAutomaticReconnect = true
             connectionTimeout = 10
             keepAliveInterval = 30
-            // Authentification requise par les brokers en ligne (HiveMQ Cloud).
-            // Vide en local Mosquitto : on n'ajoute rien dans ce cas.
-            if (ApiClient.MQTT_USER.isNotEmpty()) {
-                userName = ApiClient.MQTT_USER
-                password = ApiClient.MQTT_PASS.toCharArray()
+            val user = identifiants?.username ?: ApiClient.MQTT_USER
+            val pass = identifiants?.password ?: ApiClient.MQTT_PASS
+            if (user.isNotEmpty()) {
+                userName = user
+                password = pass.toCharArray()
             }
         }
 
         client = nouveau
+        delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
+        tenterConnexion(nouveau, options)
+    }
+
+    private fun tenterConnexion(c: MqttAsyncClient, options: MqttConnectOptions) {
         try {
-            nouveau.connect(options)
+            c.connect(options, null, object : IMqttActionListener {
+                override fun onSuccess(asyncActionToken: IMqttToken?) {
+                    delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
+                }
+
+                override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                    Log.w(TAG, "Connexion au broker impossible (${ApiClient.BROKER_URL})", exception)
+                    _connecte.postValue(false)
+                    planifierRelance(c, options)
+                }
+            })
         } catch (e: MqttException) {
             Log.e(TAG, "Connexion au broker impossible (${ApiClient.BROKER_URL})", e)
-            _connecte.postValue(false)
+            planifierRelance(c, options)
         }
+    }
+
+    private fun planifierRelance(c: MqttAsyncClient, options: MqttConnectOptions) {
+        val delai = delaiRelanceMs
+        delaiRelanceMs = (delaiRelanceMs * 2).coerceAtMost(DELAI_RELANCE_MAX_MS)
+        relance.postDelayed({
+            // Toujours le client courant, et pas déjà reconnecté entre-temps.
+            if (client === c && !c.isConnected) tenterConnexion(c, options)
+        }, delai)
     }
 
     private fun sAbonner(uid: String) {
         try {
             client?.subscribe(topic(uid), 1)
+            // Position du secouriste qui intervient (QoS 0 — flux fréquent).
+            client?.subscribe(topicSuivi(uid), 0)
             // Alertes des proches (QoS 2, comme la publication backend).
             client?.subscribe(topicProchesAlerte(uid), 2)
         } catch (e: MqttException) {
@@ -168,41 +211,20 @@ object MqttManager {
     }
 
     /**
-     * À chaque notification : si l'alerte est prise en charge, on suit le secouriste
-     * assigné (position initiale + abonnement à son topic de position). À la clôture
-     * ou l'annulation, on arrête le suivi.
+     * À chaque notification : si l'alerte est prise en charge, on affiche la
+     * position connue du secouriste (les mises à jour arrivent ensuite sur
+     * `suivi/citoyen/{userId}`). À la clôture ou l'annulation, on efface le suivi.
      */
     private fun gererSuiviSecouriste(notif: NotificationCitoyen) {
         val sec = notif.secouriste
         if (sec != null && notif.statut in PRIS_EN_CHARGE) {
-            // Position connue à l'instant t (avant les mises à jour live du topic).
             if (sec.latitude != null && sec.longitude != null) {
                 _positionSecouriste.postValue(
                     PositionSecouriste(sec.id, sec.latitude, sec.longitude, notif.timestamp)
                 )
             }
-            sAbonnerSecouriste(sec.id)
         } else if (notif.statut == "cloture" || notif.statut == "annulee") {
-            seDesabonnerSecouriste()
             _positionSecouriste.postValue(null)
-        }
-    }
-
-    private fun sAbonnerSecouriste(secUserId: String) {
-        val nouveau = topicPositionSecouriste(secUserId)
-        if (secouristeTopic == nouveau) return // déjà suivi
-        seDesabonnerSecouriste()
-        // On mémorise le topic AVANT de tenter l'abonnement : si la connexion n'est pas
-        // encore prête, connectComplete le réabonnera.
-        secouristeTopic = nouveau
-        reAbonnerSecouriste(nouveau)
-    }
-
-    private fun reAbonnerSecouriste(topicPosition: String) {
-        try {
-            client?.subscribe(topicPosition, 0) // QoS 0 — flux de position fréquent
-        } catch (e: MqttException) {
-            Log.e(TAG, "Abonnement position secouriste impossible", e)
         }
     }
 
@@ -214,35 +236,25 @@ object MqttManager {
     /**
      * Reprend le suivi d'un secouriste à partir de données récupérées hors MQTT
      * (ex. restauration de l'alerte active au lancement via mes-alertes). Repousse la
-     * notification (bannières/bouton appel) et s'abonne au topic de position.
+     * notification (bannières/bouton appel) et la position connue.
      */
     fun restaurerSuivi(notif: NotificationCitoyen) {
         _notification.postValue(notif)
         gererSuiviSecouriste(notif)
     }
 
-    private fun seDesabonnerSecouriste() {
-        val t = secouristeTopic ?: return
-        try {
-            client?.unsubscribe(t)
-        } catch (e: MqttException) {
-            Log.w(TAG, "Désabonnement position secouriste non propre", e)
-        }
-        secouristeTopic = null
-    }
-
     /** Ferme la connexion (déconnexion utilisateur, ou avant un changement de compte). */
     fun deconnecter() {
+        relance.removeCallbacksAndMessages(null)
         val actuel = client ?: return
+        client = null
         try {
             if (actuel.isConnected) actuel.disconnect()
             actuel.close()
         } catch (e: MqttException) {
             Log.w(TAG, "Fermeture MQTT non propre", e)
         }
-        client = null
         userId = null
-        secouristeTopic = null
         _connecte.postValue(false)
         _positionSecouriste.postValue(null)
     }

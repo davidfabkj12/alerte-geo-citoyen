@@ -2,12 +2,14 @@ package com.lushi.citoyenne.data.repository
 
 import android.util.Log
 import com.google.gson.Gson
+import com.lushi.citoyenne.BuildConfig
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.model.AlerteData
 import com.lushi.citoyenne.data.model.AlerteHistorique
 import com.lushi.citoyenne.data.model.AnnulerAlerteResponse
 import com.lushi.citoyenne.data.model.CreateAlerteRequest
 import com.lushi.citoyenne.data.model.CreateAlerteResponse
+import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.util.messageReseau
 
@@ -27,8 +29,11 @@ class AlerteRepository(
                 ?: return AuthResult.Error("Session expirée, reconnectez-vous")
 
             // Repère de mesure (test C, bout en bout) : horodatage de l'appareil au
-            // moment où l'alerte part. Lu par adb logcat côté banc de mesure.
-            Log.i("MesureTestC", "emission ts=${System.currentTimeMillis()} type=$typeIncident")
+            // moment où l'alerte part. Lu par adb logcat côté banc de mesure
+            // (tests-terrain/). Builds debug uniquement.
+            if (BuildConfig.DEBUG) {
+                Log.i("MesureTestC", "emission ts=${System.currentTimeMillis()} type=$typeIncident")
+            }
 
             val response = apiService.createAlerte(
                 token = "Bearer $token",
@@ -43,7 +48,9 @@ class AlerteRepository(
             if (response.isSuccessful && response.body()?.success == true) {
                 // L'alerte est imbriquée sous data.alerte (le backend renvoie aussi data.secouriste).
                 val alerte = response.body()!!.data!!.alerte
-                Log.i("MesureTestC", "emise id=${alerte.id} ts=${System.currentTimeMillis()}")
+                if (BuildConfig.DEBUG) {
+                    Log.i("MesureTestC", "emise id=${alerte.id} ts=${System.currentTimeMillis()}")
+                }
                 AuthResult.Success(alerte)
             } else {
                 // Message serveur lu sur errorBody pour les 4xx/5xx (ex. 409 « alerte déjà en cours »).
@@ -101,6 +108,17 @@ class AlerteRepository(
             }
         }
         return "Erreur lors de l'envoi de l'alerte"
+    }
+
+    /** Numéros d'urgence configurés côté serveur (liste vide si indisponible). */
+    suspend fun numerosUrgence(): List<NumeroUrgence> {
+        return try {
+            val token = tokenManager.getToken() ?: return emptyList()
+            val r = apiService.configUrgence("Bearer $token")
+            if (r.isSuccessful) r.body()?.data?.numeros.orEmpty() else emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     suspend fun mesAlertes(): AuthResult<List<AlerteHistorique>> {

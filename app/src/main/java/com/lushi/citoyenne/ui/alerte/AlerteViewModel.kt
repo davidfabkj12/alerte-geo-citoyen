@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.lushi.citoyenne.data.model.AlerteData
 import com.lushi.citoyenne.data.model.AlerteHistorique
+import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.data.repository.AuthResult
 import kotlinx.coroutines.launch
@@ -39,6 +40,11 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
     private val _typeIncident = MutableLiveData("medical")
     val typeIncident: LiveData<String> = _typeIncident
 
+    private val _numerosUrgence = MutableLiveData<List<NumeroUrgence>>(emptyList())
+    /** Numéros d'urgence proposés quand aucun secouriste n'est disponible. */
+    val numerosUrgence: LiveData<List<NumeroUrgence>> = _numerosUrgence
+    private var numerosCharges = false
+
     // Id de l'alerte en cours, nécessaire pour l'annuler côté backend.
     private var alerteEnCoursId: String? = null
 
@@ -64,6 +70,17 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
                     _uiState.value = AlerteUiState.Active(active)
                 }
             }
+        }
+    }
+
+    /** Charge (une fois) les numéros d'urgence configurés côté serveur. */
+    fun chargerNumerosUrgence() {
+        if (numerosCharges) return
+        numerosCharges = true
+        viewModelScope.launch {
+            val numeros = repository.numerosUrgence()
+            if (numeros.isEmpty()) numerosCharges = false // réessayer au prochain affichage
+            _numerosUrgence.value = numeros
         }
     }
 

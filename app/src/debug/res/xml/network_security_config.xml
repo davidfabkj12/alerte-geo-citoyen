@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug uniquement : backend et broker de dev joints en clair sur le réseau local
+     (HTTP, tcp://…:1883). Jamais inclus dans un build release. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

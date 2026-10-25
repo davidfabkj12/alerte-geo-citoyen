@@ -5,8 +5,11 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.net.Uri
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
@@ -19,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import com.google.android.material.button.MaterialButton
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -30,12 +34,14 @@ import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.model.NotificationCitoyen
+import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.network.MqttManager
 import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.databinding.FragmentAlerteBinding
 import com.lushi.citoyenne.ui.common.StatutAlerteUi
 import com.lushi.citoyenne.util.appeler
 import com.lushi.citoyenne.R
+import java.util.Locale
 
 class AlerteFragment : Fragment() {
 
@@ -140,8 +146,13 @@ class AlerteFragment : Fragment() {
         MqttManager.notification.observe(viewLifecycleOwner) { notif ->
             if (notif != null) {
                 appliquerStatut(notif.statut, notif.secouriste?.telephone, notif.secouriste?.organisation)
+                if (notif.escalade == "aucun_secouriste" && statutCourant == "en_attente") {
+                    afficherEscalade(true)
+                }
             }
         }
+
+        viewModel.numerosUrgence.observe(viewLifecycleOwner) { afficherNumerosUrgence(it) }
 
         viewModel.gpsState.observe(viewLifecycleOwner) { state ->
             when (state) {
@@ -178,6 +189,8 @@ class AlerteFragment : Fragment() {
                 is AlerteUiState.Idle -> {
                     binding.btnSos.isEnabled = true
                     binding.cardStatut.visibility = View.GONE
+                    afficherEscalade(false)
+                    binding.btnSmsSecours.visibility = View.GONE
                     binding.btnAppelerSecouriste.visibility = View.GONE
                     telSecouriste = null
                     statutCourant = null
@@ -199,11 +212,15 @@ class AlerteFragment : Fragment() {
                     val live = MqttManager.notification.value
                     val pourCetteAlerte = live != null && live.alerte_id == state.alerte.id
                     statutCourant = null
+                    binding.btnSmsSecours.visibility = View.GONE
                     appliquerStatut(
                         if (pourCetteAlerte) live!!.statut else "en_attente",
                         if (pourCetteAlerte) live!!.secouriste?.telephone else null,
                         if (pourCetteAlerte) live!!.secouriste?.organisation else null
                     )
+                    if (pourCetteAlerte && live!!.escalade == "aucun_secouriste" && statutCourant == "en_attente") {
+                        afficherEscalade(true)
+                    }
                 }
                 is AlerteUiState.Active -> {
                     // Alerte active retrouvée au lancement (ou retour d'onglet) : réafficher
@@ -215,7 +232,9 @@ class AlerteFragment : Fragment() {
                     val a = state.alerte
                     // Restauration = simple amorçage : le garde-fou empêche d'écraser un
                     // statut temps réel plus récent (ex. clôture déjà reçue via MQTT).
+                    binding.btnSmsSecours.visibility = View.GONE
                     appliquerStatut(a.statut, a.secouriste?.telephone, a.secouriste?.organisation)
+                    if (a.escaladee && statutCourant == "en_attente") afficherEscalade(true)
                     // Si toujours prise en charge : reprendre le suivi du secouriste (carte +
                     // bouton appel) via MQTT, à partir des infos renvoyées par mes-alertes.
                     val sec = a.secouriste
@@ -237,6 +256,7 @@ class AlerteFragment : Fragment() {
                 }
                 is AlerteUiState.Annulee -> {
                     binding.cardStatut.visibility = View.GONE
+                    afficherEscalade(false)
                     binding.btnAnnuler.isEnabled = true
                     binding.btnSos.isEnabled = true
                     binding.btnSos.alpha = 1.0f
@@ -249,6 +269,11 @@ class AlerteFragment : Fragment() {
                     binding.btnAnnuler.isEnabled = true
                     binding.tvAlerteStatut.text = state.message
                     binding.cardStatut.visibility = View.VISIBLE
+                    // Envoi impossible (souvent : pas de données) : proposer le SMS si un
+                    // numéro de secours est configuré et qu'on a une position à transmettre.
+                    val smsPossible = BuildConfig.SMS_SECOURS.isNotBlank() &&
+                        viewModel.gpsState.value is GpsState.Ready
+                    binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
                 }
             }
         }
@@ -270,6 +295,9 @@ class AlerteFragment : Fragment() {
         binding.tvAlerteStatut.setTextColor(
             ContextCompat.getColor(requireContext(), StatutAlerteUi.couleur(statut))
         )
+
+        // Un secouriste a pris l'alerte (ou elle est terminée) : plus d'escalade.
+        if (statut != "en_attente") afficherEscalade(false)
 
         // L'annulation par le citoyen n'est possible que TANT QUE l'alerte n'est pas
         // prise en charge (`en_attente`). Dès qu'un secouriste l'a prise en charge,
@@ -320,6 +348,58 @@ class AlerteFragment : Fragment() {
 
         binding.btnAppelerSecouriste.setOnClickListener {
             requireContext().appeler(telSecouriste)
+        }
+
+        binding.btnSmsSecours.setOnClickListener { envoyerParSms() }
+    }
+
+    // ── Escalade : aucun secouriste disponible ──────────────────────────────────
+
+    private fun afficherEscalade(visible: Boolean) {
+        val b = _binding ?: return
+        b.layoutEscalade.visibility = if (visible) View.VISIBLE else View.GONE
+        if (visible) viewModel.chargerNumerosUrgence()
+    }
+
+    /** Un bouton d'appel par numéro configuré côté serveur (aucun numéro n'est codé en dur). */
+    private fun afficherNumerosUrgence(numeros: List<NumeroUrgence>) {
+        val b = _binding ?: return
+        b.layoutNumerosUrgence.removeAllViews()
+        b.tvEscaladeAppeler.visibility = if (numeros.isEmpty()) View.GONE else View.VISIBLE
+        for (n in numeros) {
+            val bouton = MaterialButton(
+                requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                text = "${n.libelle} : ${n.numero}"
+                setOnClickListener { requireContext().appeler(n.numero) }
+            }
+            b.layoutNumerosUrgence.addView(bouton)
+        }
+    }
+
+    // ── Repli SMS quand l'envoi par Internet échoue ─────────────────────────────
+
+    private fun envoyerParSms() {
+        val gps = viewModel.gpsState.value as? GpsState.Ready ?: return
+        val type = when (viewModel.typeIncident.value) {
+            "securite" -> "Sécurité"
+            "incendie" -> "Incendie"
+            "accident" -> "Accident"
+            else       -> "Médical"
+        }
+        val description = binding.etDescription.text?.toString()?.trim().orEmpty()
+        val texte = getString(
+            R.string.sms_alerte, type,
+            String.format(Locale.US, "%.5f", gps.latitude),
+            String.format(Locale.US, "%.5f", gps.longitude),
+            description
+        ).trim()
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${BuildConfig.SMS_SECOURS}"))
+            .putExtra("sms_body", texte)
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(requireContext(), R.string.sms_indisponible, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -411,6 +491,14 @@ class AlerteFragment : Fragment() {
         }
 
         try {
+            // Repli immédiat sur la dernière position connue : sans elle, le SOS restait
+            // désactivé jusqu'au premier point GPS, parfois plusieurs minutes en intérieur.
+            // Le flux régulier la remplace dès qu'un point plus récent arrive.
+            fusedLocationClient.lastLocation.addOnSuccessListener { derniere ->
+                if (derniere != null && viewModel.gpsState.value is GpsState.Searching) {
+                    viewModel.setGpsPosition(derniere.latitude, derniere.longitude)
+                }
+            }
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 locationCallback!!,

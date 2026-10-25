@@ -13,6 +13,8 @@ import com.lushi.citoyenne.data.model.InviterProcheRequest
 import com.lushi.citoyenne.data.model.RepondreInvitationRequest
 import com.lushi.citoyenne.data.model.ProcheActionResponse
 import com.lushi.citoyenne.data.model.RechercheResponse
+import com.lushi.citoyenne.data.model.MqttIdentifiantsResponse
+import com.lushi.citoyenne.data.model.ConfigUrgenceResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -30,6 +32,18 @@ interface ApiService {
 
     @POST("auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<AuthResponse>
+
+    /** Identifiants MQTT personnels (session ouverte avant leur mise en place). */
+    @GET("auth/mqtt")
+    suspend fun identifiantsMqtt(
+        @Header("Authorization") token: String
+    ): Response<MqttIdentifiantsResponse>
+
+    /** Numéros d'urgence à proposer quand aucun secouriste n'est disponible. */
+    @GET("config/urgence")
+    suspend fun configUrgence(
+        @Header("Authorization") token: String
+    ): Response<ConfigUrgenceResponse>
 
     @POST("alertes")
     suspend fun createAlerte(

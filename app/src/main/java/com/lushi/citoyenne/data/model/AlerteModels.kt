@@ -60,7 +60,9 @@ data class AlerteHistorique(
     val description: String?,
     val created_at: String?,
     // Secouriste assigné (si prise en charge) — permet de reprendre le suivi au lancement.
-    val secouriste: SecouristeNotif? = null
+    val secouriste: SecouristeNotif? = null,
+    // Aucun secouriste disponible pour l'instant (le backend continue de chercher).
+    val escaladee: Boolean = false
 )
 
 // --- Notification temps réel (MQTT notifications/citoyen/{userId}) ---
@@ -70,7 +72,10 @@ data class NotificationCitoyen(
     val statut: String,
     val timestamp: String?,
     // Présent dès la prise en charge (en_cours/en_route/sur_place) : secouriste assigné.
-    val secouriste: SecouristeNotif? = null
+    val secouriste: SecouristeNotif? = null,
+    // "aucun_secouriste" : personne de disponible dans le rayon ; l'alerte reste
+    // active et sera proposée dès qu'un secouriste se libère.
+    val escalade: String? = null
 )
 
 /** Secouriste assigné joint à la notification (identité + position connue à l'instant t). */
@@ -84,11 +89,29 @@ data class SecouristeNotif(
     val longitude: Double?
 )
 
-// --- Position temps réel du secouriste (MQTT secouristes/position/{userId}, QoS 0) ---
+// --- Position temps réel du secouriste (MQTT suivi/citoyen/{userId}, QoS 0) ---
+// Le backend ne la diffuse qu'au citoyen secouru, pendant l'intervention.
 
 data class PositionSecouriste(
     val secouriste_id: String?,
     val latitude: Double,
     val longitude: Double,
     val timestamp: String?
+)
+
+// --- Numéros d'urgence (GET /config/urgence), configurés par le déploiement ---
+
+data class NumeroUrgence(
+    val libelle: String,
+    val numero: String
+)
+
+data class ConfigUrgence(
+    val numeros: List<NumeroUrgence> = emptyList()
+)
+
+data class ConfigUrgenceResponse(
+    val success: Boolean,
+    val message: String?,
+    val data: ConfigUrgence?
 )

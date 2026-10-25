@@ -6,6 +6,9 @@ import com.lushi.citoyenne.data.model.AlerteHistorique
 import com.lushi.citoyenne.data.model.AnnulerAlerteResponse
 import com.lushi.citoyenne.data.model.CreateAlerteData
 import com.lushi.citoyenne.data.model.CreateAlerteResponse
+import com.lushi.citoyenne.data.model.ConfigUrgence
+import com.lushi.citoyenne.data.model.ConfigUrgenceResponse
+import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.model.MesAlertesResponse
 import com.lushi.citoyenne.data.model.SecouristeNotif
 import com.lushi.citoyenne.data.network.ApiService
@@ -94,7 +97,7 @@ class AlerteRepositoryTest {
 
     @Test
     fun `mesAlertes succes renvoie la liste avec secouriste imbrique`() = runTest {
-        val sec = SecouristeNotif("u1", "Mwamba", "Nathan", "+243970000003", "Hôpital Général", -11.66, 27.47)
+        val sec = SecouristeNotif("u1", "Secouriste", "Demo", "+243970000003", "Hôpital Général", -11.66, 27.47)
         val hist = AlerteHistorique("a1", "medical", "en_cours", -11.6, 27.4, null, null, sec)
         coEvery { api.mesAlertes(any()) } returns
             Response.success(MesAlertesResponse(true, null, listOf(hist)))
@@ -113,5 +116,23 @@ class AlerteRepositoryTest {
         val r = repo.creerAlerte(-11.6, 27.4, "medical")
         assertTrue(r is AuthResult.Error)
         assertTrue((r as AuthResult.Error).message.contains("injoignable"))
+    }
+
+    // --- Numéros d'urgence (escalade) ---
+
+    @Test
+    fun `numerosUrgence renvoie la liste configuree cote serveur`() = runTest {
+        val numeros = listOf(NumeroUrgence("Protection civile", "+243000000000"))
+        coEvery { api.configUrgence(any()) } returns
+            Response.success(ConfigUrgenceResponse(true, null, ConfigUrgence(numeros)))
+
+        assertEquals(numeros, repo.numerosUrgence())
+    }
+
+    @Test
+    fun `numerosUrgence hors reseau - liste vide sans exception`() = runTest {
+        coEvery { api.configUrgence(any()) } throws UnknownHostException()
+
+        assertTrue(repo.numerosUrgence().isEmpty())
     }
 }
