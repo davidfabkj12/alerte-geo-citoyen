@@ -26,7 +26,7 @@ class RechercheProcheViewModel(private val repository: ProcheRepository) : ViewM
     private val _erreur = MutableLiveData<String?>(null)
     val erreur: LiveData<String?> = _erreur
 
-    // Emails déjà invités dans cette session → bouton « Invité » désactivé.
+    // Identifiants déjà invités dans cette session → bouton « Invité » désactivé.
     private val _invites = MutableLiveData<Set<String>>(emptySet())
     val invites: LiveData<Set<String>> = _invites
 
@@ -61,9 +61,9 @@ class RechercheProcheViewModel(private val repository: ProcheRepository) : ViewM
 
     fun inviter(citoyen: CitoyenRecherche) {
         viewModelScope.launch {
-            when (val r = repository.inviter(citoyen.email)) {
+            when (val r = repository.inviterParId(citoyen.id)) {
                 is AuthResult.Success -> {
-                    _invites.value = (_invites.value ?: emptySet()) + citoyen.email
+                    _invites.value = (_invites.value ?: emptySet()) + citoyen.id
                     _message.value = r.data
                 }
                 is AuthResult.Error -> _message.value = r.message

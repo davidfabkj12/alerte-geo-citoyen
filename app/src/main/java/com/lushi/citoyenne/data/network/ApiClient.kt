@@ -26,8 +26,11 @@ object ApiClient {
     val MQTT_USER: String = BuildConfig.MQTT_USER
     val MQTT_PASS: String = BuildConfig.MQTT_PASS
 
+    // Corps des requêtes journalisés en debug uniquement : ils contiennent le mot
+    // de passe au login et le JWT de chaque appel. Rien en release.
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+                else HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()

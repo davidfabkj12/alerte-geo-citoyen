@@ -52,13 +52,16 @@ data class ProcheAlerteNotif(
     val type: String?
 )
 
-/** Profil léger renvoyé par la recherche de citoyens à inviter. */
+/**
+ * Profil léger renvoyé par la recherche de citoyens à inviter. Le backend ne
+ * renvoie plus l'email ni le téléphone, seulement un contact masqué
+ * (« +243 ••• ••• 12 ») pour reconnaître la personne.
+ */
 data class CitoyenRecherche(
     val id: String,
     val nom: String,
     val prenom: String,
-    val email: String,
-    val telephone: String?
+    val contact: String?
 )
 
 data class RechercheResponse(
@@ -67,7 +70,11 @@ data class RechercheResponse(
     val data: List<CitoyenRecherche>?
 )
 
-data class InviterProcheRequest(val email: String)
+/** Invitation : par email saisi, OU par identifiant choisi dans la recherche (un seul des deux). */
+data class InviterProcheRequest(
+    val email: String? = null,
+    val utilisateur_id: String? = null
+)
 
 data class RepondreInvitationRequest(val reponse: String) // accepte | refuse
 

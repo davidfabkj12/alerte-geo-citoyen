@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
 }
 
 // Config réseau par machine, lue dans local.properties (non commité).
@@ -66,9 +65,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
-        compose = true
         viewBinding = true
         buildConfig = true
+    }
+    testOptions {
+        // Tests JVM : les appels au SDK Android non simulés (ex. android.util.Log)
+        // renvoient une valeur par défaut au lieu de lever « Method not mocked ».
+        unitTests.isReturnDefaultValues = true
     }
 }
 dependencies {
@@ -86,7 +89,6 @@ dependencies {
     implementation("androidx.navigation:navigation-fragment-ktx:2.7.7")
     implementation("androidx.navigation:navigation-ui-ktx:2.7.7")
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation(libs.androidx.material3)
 
     // Listes
     implementation("androidx.recyclerview:recyclerview:1.3.2")
@@ -99,9 +101,8 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
-    // MQTT
+    // MQTT (client Paho pur ; pas paho.android.service, qui plante sur Android 12+)
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5")
-    implementation("org.eclipse.paho:org.eclipse.paho.android.service:1.1.1")
 
     // Stockage token
     implementation("androidx.security:security-crypto:1.1.0-alpha06")

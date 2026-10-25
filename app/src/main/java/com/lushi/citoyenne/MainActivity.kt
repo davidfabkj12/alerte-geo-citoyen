@@ -1,4 +1,4 @@
-package com.lushi.citoyenne  // ← ton package exact
+package com.lushi.citoyenne
 
 import android.Manifest
 import android.content.Intent

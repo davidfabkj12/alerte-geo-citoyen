@@ -45,7 +45,13 @@ class ProcheRepository(
     }
 
     suspend fun inviter(email: String): AuthResult<String> = appel { token ->
-        val response = apiService.inviterProche(token, InviterProcheRequest(email))
+        val response = apiService.inviterProche(token, InviterProcheRequest(email = email))
+        actionResult(response, "Invitation envoyée", "Impossible d'envoyer l'invitation")
+    }
+
+    /** Invite un citoyen choisi dans les résultats de recherche (par son identifiant). */
+    suspend fun inviterParId(utilisateurId: String): AuthResult<String> = appel { token ->
+        val response = apiService.inviterProche(token, InviterProcheRequest(utilisateur_id = utilisateurId))
         actionResult(response, "Invitation envoyée", "Impossible d'envoyer l'invitation")
     }
 
