@@ -13,13 +13,18 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.lushi.citoyenne.data.local.TokenManager
+import com.lushi.citoyenne.data.network.ApiClient
+import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.network.MqttManager
 import com.lushi.citoyenne.data.network.NetworkMonitor
 import com.lushi.citoyenne.data.network.SessionManager
+import com.lushi.citoyenne.data.repository.AuthRepository
 import com.lushi.citoyenne.databinding.ActivityMainBinding
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -79,10 +84,30 @@ class MainActivity : AppCompatActivity() {
 
         // Ouvre la connexion temps réel pour recevoir les mises à jour d'alertes.
         // Idempotent : une rotation d'écran ne relance pas la connexion.
-        TokenManager(this).getUserId()?.let { MqttManager.connecter(this, it) }
+        connecterTempsReel()
 
         demanderPermissionNotifications()
         gererIntent(intent)
+    }
+
+    /**
+     * Connexion MQTT avec les identifiants personnels du citoyen : ceux reçus au
+     * login, sinon demandés au backend (session ouverte avant leur mise en place).
+     * Sans identifiants personnels (broker en ligne à compte partagé), repli sur la
+     * configuration.
+     */
+    private fun connecterTempsReel() {
+        val tokenManager = TokenManager(this)
+        val uid = tokenManager.getUserId() ?: return
+        val dejaRecus = tokenManager.getMqttIdentifiants()
+        if (dejaRecus != null) {
+            MqttManager.connecter(this, uid, dejaRecus)
+            return
+        }
+        lifecycleScope.launch {
+            val repo = AuthRepository(ApiClient.retrofit.create(ApiService::class.java), tokenManager)
+            MqttManager.connecter(this@MainActivity, uid, repo.identifiantsMqtt())
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -3,15 +3,20 @@ package com.lushi.citoyenne.data.repository
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.model.AuthData
 import com.lushi.citoyenne.data.model.AuthResponse
+import com.lushi.citoyenne.data.model.MqttIdentifiants
+import com.lushi.citoyenne.data.model.MqttIdentifiantsResponse
 import com.lushi.citoyenne.data.model.UserData
 import com.lushi.citoyenne.data.network.ApiService
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -81,5 +86,48 @@ class AuthRepositoryTest {
         val r = repo.login("d@alerte.cd", "password123")
         assertTrue(r is AuthResult.Error)
         assertTrue((r as AuthResult.Error).message.contains("injoignable"))
+    }
+
+    // --- Identifiants MQTT personnels ---
+
+    private val ids = MqttIdentifiants("u1", "mot-de-passe-derive")
+
+    @Test
+    fun `login memorise les identifiants MQTT recus`() = runTest {
+        coEvery { api.login(any()) } returns
+            Response.success(AuthResponse(true, null, AuthData("jeton", user, ids)))
+
+        repo.login("d@alerte.cd", "password123")
+
+        verify { tokenManager.saveMqttIdentifiants(ids) }
+    }
+
+    @Test
+    fun `identifiantsMqtt deja memorises - aucun appel reseau`() = runTest {
+        every { tokenManager.getMqttIdentifiants() } returns ids
+
+        assertEquals(ids, repo.identifiantsMqtt())
+        coVerify(exactly = 0) { api.identifiantsMqtt(any()) }
+    }
+
+    @Test
+    fun `identifiantsMqtt absents - demandes au backend puis memorises`() = runTest {
+        every { tokenManager.getMqttIdentifiants() } returns null
+        every { tokenManager.getToken() } returns "jeton"
+        coEvery { api.identifiantsMqtt("Bearer jeton") } returns
+            Response.success(MqttIdentifiantsResponse(true, null, ids))
+
+        assertEquals(ids, repo.identifiantsMqtt())
+        verify { tokenManager.saveMqttIdentifiants(ids) }
+    }
+
+    @Test
+    fun `identifiantsMqtt indisponibles (404) - null, repli sur la configuration`() = runTest {
+        every { tokenManager.getMqttIdentifiants() } returns null
+        every { tokenManager.getToken() } returns "jeton"
+        coEvery { api.identifiantsMqtt(any()) } returns
+            Response.error(404, corpsErreur("""{"success":false,"message":"non disponibles"}"""))
+
+        assertNull(repo.identifiantsMqtt())
     }
 }

@@ -28,7 +28,22 @@ data class AuthResponse(
 
 data class AuthData(
     val token: String,
-    val user: UserData
+    val user: UserData,
+    // Identifiants personnels du broker MQTT (absents si le backend utilise un
+    // broker à compte partagé).
+    val mqtt: MqttIdentifiants? = null
+)
+
+/** Compte MQTT de l'utilisateur : il ne peut lire que ses propres topics. */
+data class MqttIdentifiants(
+    val username: String,
+    val password: String
+)
+
+data class MqttIdentifiantsResponse(
+    val success: Boolean,
+    val message: String?,
+    val data: MqttIdentifiants?
 )
 
 data class UserData(

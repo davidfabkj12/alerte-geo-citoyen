@@ -9,6 +9,7 @@ import com.lushi.citoyenne.data.model.AlerteHistorique
 import com.lushi.citoyenne.data.model.AnnulerAlerteResponse
 import com.lushi.citoyenne.data.model.CreateAlerteRequest
 import com.lushi.citoyenne.data.model.CreateAlerteResponse
+import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.util.messageReseau
 
@@ -107,6 +108,17 @@ class AlerteRepository(
             }
         }
         return "Erreur lors de l'envoi de l'alerte"
+    }
+
+    /** Numéros d'urgence configurés côté serveur (liste vide si indisponible). */
+    suspend fun numerosUrgence(): List<NumeroUrgence> {
+        return try {
+            val token = tokenManager.getToken() ?: return emptyList()
+            val r = apiService.configUrgence("Bearer $token")
+            if (r.isSuccessful) r.body()?.data?.numeros.orEmpty() else emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     suspend fun mesAlertes(): AuthResult<List<AlerteHistorique>> {

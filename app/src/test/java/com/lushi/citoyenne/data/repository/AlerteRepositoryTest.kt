@@ -6,6 +6,9 @@ import com.lushi.citoyenne.data.model.AlerteHistorique
 import com.lushi.citoyenne.data.model.AnnulerAlerteResponse
 import com.lushi.citoyenne.data.model.CreateAlerteData
 import com.lushi.citoyenne.data.model.CreateAlerteResponse
+import com.lushi.citoyenne.data.model.ConfigUrgence
+import com.lushi.citoyenne.data.model.ConfigUrgenceResponse
+import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.model.MesAlertesResponse
 import com.lushi.citoyenne.data.model.SecouristeNotif
 import com.lushi.citoyenne.data.network.ApiService
@@ -113,5 +116,23 @@ class AlerteRepositoryTest {
         val r = repo.creerAlerte(-11.6, 27.4, "medical")
         assertTrue(r is AuthResult.Error)
         assertTrue((r as AuthResult.Error).message.contains("injoignable"))
+    }
+
+    // --- Numéros d'urgence (escalade) ---
+
+    @Test
+    fun `numerosUrgence renvoie la liste configuree cote serveur`() = runTest {
+        val numeros = listOf(NumeroUrgence("Protection civile", "+243000000000"))
+        coEvery { api.configUrgence(any()) } returns
+            Response.success(ConfigUrgenceResponse(true, null, ConfigUrgence(numeros)))
+
+        assertEquals(numeros, repo.numerosUrgence())
+    }
+
+    @Test
+    fun `numerosUrgence hors reseau - liste vide sans exception`() = runTest {
+        coEvery { api.configUrgence(any()) } throws UnknownHostException()
+
+        assertTrue(repo.numerosUrgence().isEmpty())
     }
 }
