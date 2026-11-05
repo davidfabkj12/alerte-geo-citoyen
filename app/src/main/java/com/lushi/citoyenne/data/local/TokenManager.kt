@@ -81,6 +81,17 @@ class TokenManager(context: Context) {
         return MqttIdentifiants(u, p)
     }
 
+    /** SOS en attente d'envoi (JSON, voir SosEnAttenteLocal), chiffré comme le reste. */
+    fun saveSosEnAttente(json: String) {
+        prefs.edit().putString(KEY_SOS_EN_ATTENTE, json).commit() // écrit tout de suite : l'app peut être tuée
+    }
+
+    fun getSosEnAttente(): String? = prefs.getString(KEY_SOS_EN_ATTENTE, null)
+
+    fun clearSosEnAttente() {
+        prefs.edit().remove(KEY_SOS_EN_ATTENTE).commit()
+    }
+
     fun isLoggedIn(): Boolean = getToken() != null
 
     fun clear() {
@@ -97,5 +108,6 @@ class TokenManager(context: Context) {
         private const val KEY_TELEPHONE = "user_telephone"
         private const val KEY_MQTT_USER = "mqtt_user"
         private const val KEY_MQTT_PASS = "mqtt_pass"
+        private const val KEY_SOS_EN_ATTENTE = "sos_en_attente"
     }
 }

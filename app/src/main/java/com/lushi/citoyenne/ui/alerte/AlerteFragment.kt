@@ -22,6 +22,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.work.WorkManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -30,7 +31,9 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.lushi.citoyenne.BuildConfig
+import com.lushi.citoyenne.data.local.SosEnAttenteLocal
 import com.lushi.citoyenne.data.local.TokenManager
+import com.lushi.citoyenne.envoi.PlanificateurSosWorkManager
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.model.NotificationCitoyen
@@ -87,7 +90,11 @@ class AlerteFragment : Fragment() {
     private val viewModel: AlerteViewModel by viewModels {
         val tokenManager = TokenManager(requireContext())
         val apiService   = ApiClient.retrofit.create(ApiService::class.java)
-        AlerteViewModelFactory(AlerteRepository(apiService, tokenManager))
+        AlerteViewModelFactory(
+            AlerteRepository(apiService, tokenManager),
+            SosEnAttenteLocal(tokenManager),
+            PlanificateurSosWorkManager(requireContext())
+        )
     }
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -153,6 +160,14 @@ class AlerteFragment : Fragment() {
         }
 
         viewModel.numerosUrgence.observe(viewLifecycleOwner) { afficherNumerosUrgence(it) }
+
+        // Envoi différé du SOS (pas de réseau au moment du SOS) : dès qu'il aboutit
+        // ou est refusé, on relit l'état réel de l'alerte.
+        WorkManager.getInstance(requireContext())
+            .getWorkInfosForUniqueWorkLiveData(PlanificateurSosWorkManager.NOM_TACHE)
+            .observe(viewLifecycleOwner) { infos ->
+                if (infos.any { it.state.isFinished }) viewModel.surFinEnvoiDiffere()
+            }
 
         viewModel.gpsState.observe(viewLifecycleOwner) { state ->
             when (state) {
@@ -248,6 +263,26 @@ class AlerteFragment : Fragment() {
                             )
                         )
                     }
+                }
+                is AlerteUiState.EnAttenteReseau -> {
+                    // Une seule alerte à la fois : pas de nouveau SOS tant que celle-ci
+                    // n'est pas partie (ou annulée).
+                    binding.btnSos.isEnabled = false
+                    binding.btnSos.alpha = 0.5f
+                    binding.cardStatut.visibility = View.VISIBLE
+                    binding.tvAlerteStatut.text = getString(R.string.sos_en_attente_reseau)
+                    binding.tvAlerteStatut.setTextColor(
+                        ContextCompat.getColor(requireContext(), R.color.status_waiting)
+                    )
+                    binding.btnAnnuler.visibility = View.VISIBLE
+                    binding.btnAnnuler.isEnabled = true
+                    binding.tvAnnulerInfo.visibility = View.GONE
+                    binding.btnAppelerSecouriste.visibility = View.GONE
+                    afficherEscalade(false)
+                    // Pas de réseau de données : le SMS peut encore passer.
+                    val smsPossible = BuildConfig.SMS_SECOURS.isNotBlank() &&
+                        viewModel.gpsState.value is GpsState.Ready
+                    binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
                 }
                 is AlerteUiState.Annulation -> {
                     binding.cardStatut.visibility = View.VISIBLE

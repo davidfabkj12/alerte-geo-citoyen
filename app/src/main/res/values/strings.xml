@@ -57,6 +57,10 @@
     <string name="label_role">Rôle</string>
     <string name="btn_deconnexion">Se déconnecter</string>
     <string name="mes_alertes_titre">Mes alertes récentes</string>
+    <string name="sos_en_attente_reseau">Pas de réseau : votre alerte est enregistrée sur le téléphone et partira automatiquement dès le retour du réseau.</string>
+    <string name="sos_envoye_titre">Votre alerte a été envoyée</string>
+    <string name="sos_envoye_texte">Le réseau est revenu : votre alerte a bien été reçue et transmise aux secouristes.</string>
+    <string name="sos_echec_titre">Votre alerte n\'a pas pu être envoyée</string>
     <string name="escalade_message">Aucun secouriste n\'est disponible près de vous pour l\'instant. Votre alerte reste active : elle sera transmise dès qu\'un secouriste se libère.</string>
     <string name="escalade_appeler">Vous pouvez aussi appeler directement :</string>
     <string name="envoyer_par_sms">Pas de réseau ? Envoyer l\'alerte par SMS</string>

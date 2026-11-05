@@ -1,15 +1,22 @@
 package com.lushi.citoyenne.ui.alerte
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.lushi.citoyenne.data.local.SosEnAttente
+import com.lushi.citoyenne.data.local.SosEnAttenteStore
 import com.lushi.citoyenne.data.model.AlerteData
 import com.lushi.citoyenne.data.model.AlerteHistorique
 import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.data.repository.AuthResult
+import com.lushi.citoyenne.envoi.PlanificateurSos
 import com.lushi.citoyenne.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -24,12 +31,24 @@ class AlerteViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private lateinit var repo: AlerteRepository
+    private lateinit var store: SosEnMemoire
+    private lateinit var planificateur: PlanificateurSos
     private lateinit var vm: AlerteViewModel
+
+    /** Stockage en mémoire du SOS en attente (remplace les préférences chiffrées). */
+    class SosEnMemoire : SosEnAttenteStore {
+        var sos: SosEnAttente? = null
+        override fun sauver(sos: SosEnAttente) { this.sos = sos }
+        override fun lire() = sos
+        override fun effacer() { sos = null }
+    }
 
     @Before
     fun setup() {
         repo = mockk()
-        vm = AlerteViewModel(repo)
+        store = SosEnMemoire()
+        planificateur = mockk(relaxed = true)
+        vm = AlerteViewModel(repo, store, planificateur)
     }
 
     private fun alerteData(id: String = "a1", statut: String = "en_attente") =
@@ -56,12 +75,12 @@ class AlerteViewModelTest {
         // gpsState par défaut = Searching
         vm.envoyerAlerte(null)
         assertTrue(vm.uiState.value is AlerteUiState.Error)
-        coVerify(exactly = 0) { repo.creerAlerte(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { repo.creerAlerte(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun `envoyerAlerte avec GPS pret et succes passe en Success`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData())
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -72,7 +91,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoyerAlerte en erreur repo passe en Error`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Vous avez déjà une alerte en cours.")
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -94,7 +113,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `annuler une alerte envoyee appelle le repo et passe en Annulee`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData(id = "a1"))
         coEvery { repo.annulerAlerte("a1") } returns AuthResult.Success(Unit)
         vm.setGpsPosition(-11.6, 27.4)
@@ -141,5 +160,97 @@ class AlerteViewModelTest {
 
         coVerify { repo.annulerAlerte("a9") }
         assertTrue(vm.uiState.value is AlerteUiState.Annulee)
+    }
+
+    // --- SOS hors ligne (envoi différé, sans doublon) ---
+
+    private val sosMemorise = SosEnAttente("cle-1", "medical", -11.6, 27.4, null, "2026-10-25T10:00:00.000Z")
+
+    @Test
+    fun `envoi sans reseau - SOS memorise, envoi differe programme, etat EnAttenteReseau`() {
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+            AuthResult.Error("Serveur injoignable. Vérifiez votre connexion.", reseau = true)
+        vm.setGpsPosition(-11.6, 27.4)
+
+        vm.envoyerAlerte("chute")
+
+        assertEquals(AlerteUiState.EnAttenteReseau, vm.uiState.value)
+        assertNotNull(store.sos)
+        assertEquals("chute", store.sos!!.description)
+        verify { planificateur.planifier() }
+    }
+
+    @Test
+    fun `la cle envoyee au serveur est celle du SOS memorise`() {
+        val cle = slot<String>()
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), capture(cle), any()) } returns
+            AuthResult.Error("hors ligne", reseau = true)
+        vm.setGpsPosition(-11.6, 27.4)
+
+        vm.envoyerAlerte(null)
+
+        assertEquals(store.sos!!.cle, cle.captured)
+    }
+
+    @Test
+    fun `envoi reussi - SOS efface, pas d'envoi differe`() {
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+            AuthResult.Success(alerteData())
+        vm.setGpsPosition(-11.6, 27.4)
+
+        vm.envoyerAlerte(null)
+
+        assertNull(store.sos)
+        verify(exactly = 0) { planificateur.planifier() }
+    }
+
+    @Test
+    fun `refus du serveur - SOS efface, erreur affichee, pas de nouvel essai`() {
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+            AuthResult.Error("Vous avez déjà une alerte en cours.")
+        vm.setGpsPosition(-11.6, 27.4)
+
+        vm.envoyerAlerte(null)
+
+        assertNull(store.sos)
+        assertTrue(vm.uiState.value is AlerteUiState.Error)
+        verify(exactly = 0) { planificateur.planifier() }
+    }
+
+    @Test
+    fun `au relancement, un SOS en attente est reaffiche et son envoi reprogramme`() {
+        store.sos = sosMemorise
+
+        vm.restaurerAlerteActive()
+
+        assertEquals(AlerteUiState.EnAttenteReseau, vm.uiState.value)
+        verify { planificateur.planifier() }
+        coVerify(exactly = 0) { repo.mesAlertes() }
+    }
+
+    @Test
+    fun `annuler un SOS en attente - abandon local, aucun appel serveur`() {
+        store.sos = sosMemorise
+        vm.restaurerAlerteActive()
+
+        vm.annuler()
+
+        assertNull(store.sos)
+        verify { planificateur.annuler() }
+        coVerify(exactly = 0) { repo.annulerAlerte(any()) }
+        assertEquals(AlerteUiState.Annulee, vm.uiState.value)
+    }
+
+    @Test
+    fun `envoi differe abouti - l'alerte active est relue sur le serveur`() {
+        store.sos = sosMemorise
+        vm.restaurerAlerteActive()
+        val active = AlerteHistorique("a7", "medical", "en_attente", -11.6, 27.4, null, null, null)
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(active))
+
+        store.sos = null // le worker l'a effacé après succès
+        vm.surFinEnvoiDiffere()
+
+        assertEquals("a7", (vm.uiState.value as AlerteUiState.Active).alerte.id)
     }
 }

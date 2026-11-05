@@ -4,7 +4,11 @@ data class CreateAlerteRequest(
     val latitude: Double,
     val longitude: Double,
     val type_incident: String,
-    val description: String? = null
+    val description: String? = null,
+    // Clé du SOS, identique à chaque tentative : le serveur ne crée jamais l'alerte
+    // deux fois (rejeu après une coupure). Heure du SOS sur le téléphone (ISO 8601).
+    val cle_client: String? = null,
+    val declenchee_at: String? = null
 )
 
 data class CreateAlerteResponse(

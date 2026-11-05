@@ -20,6 +20,7 @@ import com.lushi.citoyenne.data.model.ProcheAlerteNotif
 object NotificationHelper {
 
     private const val CANAL_PROCHES = "proches_alertes"
+    private const val ID_NOTIF_SOS = 7101
 
     private fun creerCanal(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -34,6 +35,39 @@ object NotificationHelper {
             enableVibration(true)
         }
         manager.createNotificationChannel(canal)
+    }
+
+    /** Le SOS mis en attente (pas de réseau) vient d'être reçu par le serveur. */
+    fun notifierSosEnvoye(context: Context) =
+        notifierSos(context, context.getString(R.string.sos_envoye_titre), context.getString(R.string.sos_envoye_texte))
+
+    /** Le SOS en attente a été refusé par le serveur (ex. une autre alerte est déjà active). */
+    fun notifierSosEchec(context: Context, message: String) =
+        notifierSos(context, context.getString(R.string.sos_echec_titre), message)
+
+    private fun notifierSos(context: Context, titre: String, texte: String) {
+        creerCanal(context)
+        val pending = PendingIntent.getActivity(
+            context, ID_NOTIF_SOS,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CANAL_PROCHES)
+            .setSmallIcon(R.drawable.ic_notif_alerte)
+            .setContentTitle(titre)
+            .setContentText(texte)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texte))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(ID_NOTIF_SOS, notification)
+        } catch (_: SecurityException) {
+            // Notifications refusées : l'écran d'alerte affiche de toute façon le résultat.
+        }
     }
 
     /** Affiche une notification « un proche a déclenché une alerte ». */

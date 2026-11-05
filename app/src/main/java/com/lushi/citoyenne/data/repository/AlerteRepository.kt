@@ -12,6 +12,7 @@ import com.lushi.citoyenne.data.model.CreateAlerteResponse
 import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.util.messageReseau
+import java.io.IOException
 
 class AlerteRepository(
     private val apiService: ApiService,
@@ -22,7 +23,9 @@ class AlerteRepository(
         latitude: Double,
         longitude: Double,
         typeIncident: String,
-        description: String? = null
+        description: String? = null,
+        cleClient: String? = null,
+        declencheeAt: String? = null
     ): AuthResult<AlerteData> {
         return try {
             val token = tokenManager.getToken()
@@ -41,7 +44,9 @@ class AlerteRepository(
                     latitude = latitude,
                     longitude = longitude,
                     type_incident = typeIncident,
-                    description = description
+                    description = description,
+                    cle_client = cleClient,
+                    declenchee_at = declencheeAt
                 )
             )
 
@@ -57,7 +62,8 @@ class AlerteRepository(
                 AuthResult.Error(messageErreurCreation(response))
             }
         } catch (e: Exception) {
-            AuthResult.Error(messageReseau(e))
+            // IOException = pas de réseau / délai dépassé : le SOS pourra être renvoyé.
+            AuthResult.Error(messageReseau(e), reseau = e is IOException)
         }
     }
 

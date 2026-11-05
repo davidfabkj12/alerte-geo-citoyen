@@ -71,6 +71,8 @@ class MainActivity : AppCompatActivity() {
         NetworkMonitor.demarrer(this)
         NetworkMonitor.enLigne.observe(this) { enLigne ->
             binding.offlineBanner.visibility = if (enLigne) View.GONE else View.VISIBLE
+            // Réseau revenu : reconnexion temps réel immédiate.
+            if (enLigne) MqttManager.reseauRetabli()
         }
 
         // Session expirée / compte suspendu (401 sur une requête authentifiée) :

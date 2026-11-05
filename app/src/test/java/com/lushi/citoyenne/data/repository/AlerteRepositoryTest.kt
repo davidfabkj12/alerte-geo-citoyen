@@ -135,4 +135,37 @@ class AlerteRepositoryTest {
 
         assertTrue(repo.numerosUrgence().isEmpty())
     }
+
+    // --- SOS hors ligne ---
+
+    @Test
+    fun `panne reseau - erreur marquee reseau (le SOS sera renvoye)`() = runTest {
+        coEvery { api.createAlerte(any(), any()) } throws UnknownHostException()
+
+        val r = repo.creerAlerte(-11.6, 27.4, "medical", cleClient = "cle-1")
+
+        assertTrue((r as AuthResult.Error).reseau)
+    }
+
+    @Test
+    fun `refus du serveur - erreur non reseau`() = runTest {
+        coEvery { api.createAlerte(any(), any()) } returns Response.error(
+            409, corpsErreur("""{"success":false,"message":"Vous avez déjà une alerte en cours."}""")
+        )
+
+        val r = repo.creerAlerte(-11.6, 27.4, "medical", cleClient = "cle-1")
+
+        assertTrue(!(r as AuthResult.Error).reseau)
+    }
+
+    @Test
+    fun `la cle et l'heure du SOS partent dans la requete`() = runTest {
+        val requete = io.mockk.slot<com.lushi.citoyenne.data.model.CreateAlerteRequest>()
+        coEvery { api.createAlerte(any(), capture(requete)) } throws UnknownHostException()
+
+        repo.creerAlerte(-11.6, 27.4, "medical", cleClient = "cle-9", declencheeAt = "2026-10-25T10:00:00.000Z")
+
+        assertEquals("cle-9", requete.captured.cle_client)
+        assertEquals("2026-10-25T10:00:00.000Z", requete.captured.declenchee_at)
+    }
 }

@@ -12,7 +12,12 @@ import retrofit2.Response
 
 sealed class AuthResult<out T> {
     data class Success<T>(val data: T) : AuthResult<T>()
-    data class Error(val message: String) : AuthResult<Nothing>()
+
+    /**
+     * [reseau] : l'échec vient du réseau (pas de connexion, délai dépassé), pas d'un
+     * refus du serveur. Un SOS dans ce cas est mis en attente et renvoyé plus tard.
+     */
+    data class Error(val message: String, val reseau: Boolean = false) : AuthResult<Nothing>()
 }
 
 class AuthRepository(

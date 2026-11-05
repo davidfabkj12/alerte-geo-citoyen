@@ -5,12 +5,17 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.lushi.citoyenne.data.local.SosEnAttente
+import com.lushi.citoyenne.data.local.SosEnAttenteStore
 import com.lushi.citoyenne.data.model.AlerteData
 import com.lushi.citoyenne.data.model.AlerteHistorique
 import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.data.repository.AuthResult
+import com.lushi.citoyenne.envoi.PlanificateurSos
+import com.lushi.citoyenne.util.DateUtils
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 sealed class AlerteUiState {
     object Idle : AlerteUiState()
@@ -18,6 +23,9 @@ sealed class AlerteUiState {
     data class Success(val alerte: AlerteData) : AlerteUiState()
     // Alerte active retrouvée au lancement (app redémarrée) — à réafficher telle quelle.
     data class Active(val alerte: AlerteHistorique) : AlerteUiState()
+    // SOS déclenché sans réseau : enregistré sur le téléphone, envoi automatique au
+    // retour du réseau (WorkManager).
+    object EnAttenteReseau : AlerteUiState()
     object Annulation : AlerteUiState()
     object Annulee : AlerteUiState()
     data class Error(val message: String) : AlerteUiState()
@@ -29,7 +37,11 @@ sealed class GpsState {
     object Unavailable : GpsState()
 }
 
-class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
+class AlerteViewModel(
+    private val repository: AlerteRepository,
+    private val sosEnAttente: SosEnAttenteStore,
+    private val planificateur: PlanificateurSos
+) : ViewModel() {
 
     private val _uiState = MutableLiveData<AlerteUiState>(AlerteUiState.Idle)
     val uiState: LiveData<AlerteUiState> = _uiState
@@ -52,14 +64,20 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
     private val statutsTermines = setOf("cloture", "annulee")
 
     /**
-     * Au lancement (ou recréation du fragment), récupère l'éventuelle alerte encore
-     * active du citoyen pour réafficher son statut + le bouton Annuler. Sans effet si
-     * aucune alerte active (on reste à l'état Idle). Silencieux en cas d'erreur réseau :
-     * ce n'est pas bloquant pour pouvoir déclencher une nouvelle alerte.
+     * Au lancement (ou recréation du fragment) : un SOS encore en attente de réseau
+     * est réaffiché (et son envoi reprogrammé) ; sinon on récupère l'éventuelle
+     * alerte encore active côté serveur pour réafficher son statut + le bouton
+     * Annuler. Silencieux en cas d'erreur réseau : ce n'est pas bloquant pour
+     * pouvoir déclencher une nouvelle alerte.
      */
     fun restaurerAlerteActive() {
         // Ne pas écraser une alerte déjà suivie dans cette session.
         if (alerteEnCoursId != null) return
+        if (sosEnAttente.lire() != null) {
+            planificateur.planifier() // sans effet si déjà programmé
+            _uiState.value = AlerteUiState.EnAttenteReseau
+            return
+        }
         viewModelScope.launch {
             val result = repository.mesAlertes()
             if (result is AuthResult.Success) {
@@ -68,9 +86,22 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
                 if (active != null && alerteEnCoursId == null) {
                     alerteEnCoursId = active.id
                     _uiState.value = AlerteUiState.Active(active)
+                } else if (_uiState.value is AlerteUiState.EnAttenteReseau) {
+                    _uiState.value = AlerteUiState.Idle
                 }
             }
         }
+    }
+
+    /**
+     * L'envoi différé s'est terminé (réussi ou refusé) : on relit l'état réel. En
+     * cas de succès, l'alerte active est retrouvée sur le serveur ; en cas de refus,
+     * le SOS a été effacé et l'écran revient à l'état initial.
+     */
+    fun surFinEnvoiDiffere() {
+        if (_uiState.value !is AlerteUiState.EnAttenteReseau) return
+        if (sosEnAttente.lire() != null) return // envoi pas encore abouti
+        restaurerAlerteActive()
     }
 
     /** Charge (une fois) les numéros d'urgence configurés côté serveur. */
@@ -96,6 +127,13 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
         _typeIncident.value = type
     }
 
+    /**
+     * Envoie le SOS. Il est d'abord mémorisé sur le téléphone avec une clé unique :
+     * - reçu par le serveur → mémoire effacée, suivi normal ;
+     * - échec RÉSEAU → il reste mémorisé et partira automatiquement au retour du
+     *   réseau (même app fermée) ; la clé évite tout doublon côté serveur ;
+     * - refus du serveur (ex. une alerte déjà active) → effacé, erreur affichée.
+     */
     fun envoyerAlerte(description: String? = null) {
         val gps = _gpsState.value
         if (gps !is GpsState.Ready) {
@@ -103,26 +141,54 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
             return
         }
 
+        val sos = SosEnAttente(
+            cle = UUID.randomUUID().toString(),
+            typeIncident = _typeIncident.value ?: "medical",
+            latitude = gps.latitude,
+            longitude = gps.longitude,
+            description = description,
+            declencheeAt = DateUtils.maintenantIso()
+        )
+        sosEnAttente.sauver(sos)
         _uiState.value = AlerteUiState.Loading
 
         viewModelScope.launch {
             when (val result = repository.creerAlerte(
-                latitude = gps.latitude,
-                longitude = gps.longitude,
-                typeIncident = _typeIncident.value ?: "medical",
-                description = description
+                latitude = sos.latitude,
+                longitude = sos.longitude,
+                typeIncident = sos.typeIncident,
+                description = sos.description,
+                cleClient = sos.cle,
+                declencheeAt = sos.declencheeAt
             )) {
                 is AuthResult.Success -> {
+                    sosEnAttente.effacer()
                     alerteEnCoursId = result.data.id
                     _uiState.value = AlerteUiState.Success(result.data)
                 }
-                is AuthResult.Error -> _uiState.value = AlerteUiState.Error(result.message)
+                is AuthResult.Error -> if (result.reseau) {
+                    planificateur.planifier()
+                    _uiState.value = AlerteUiState.EnAttenteReseau
+                } else {
+                    sosEnAttente.effacer()
+                    _uiState.value = AlerteUiState.Error(result.message)
+                }
             }
         }
     }
 
-    /** Annule l'alerte en cours côté backend (sinon elle reste « en attente »). */
+    /**
+     * Annule l'alerte en cours. Encore en attente de réseau : simple abandon local
+     * (rien n'a atteint le serveur). Sinon, annulation côté backend (sinon elle
+     * resterait « en attente »).
+     */
     fun annuler() {
+        if (_uiState.value is AlerteUiState.EnAttenteReseau) {
+            planificateur.annuler()
+            sosEnAttente.effacer()
+            _uiState.value = AlerteUiState.Annulee
+            return
+        }
         val id = alerteEnCoursId
         if (id == null) {
             // Pas d'alerte connue (ex. erreur d'envoi) : simple retour à l'état initial.
@@ -147,12 +213,14 @@ class AlerteViewModel(private val repository: AlerteRepository) : ViewModel() {
     }
 }
 
-/** Fournit un [AlerteViewModel] avec sa dépendance (repository). */
+/** Fournit un [AlerteViewModel] avec ses dépendances. */
 class AlerteViewModelFactory(
-    private val repository: AlerteRepository
+    private val repository: AlerteRepository,
+    private val sosEnAttente: SosEnAttenteStore,
+    private val planificateur: PlanificateurSos
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return AlerteViewModel(repository) as T
+        return AlerteViewModel(repository, sosEnAttente, planificateur) as T
     }
 }
