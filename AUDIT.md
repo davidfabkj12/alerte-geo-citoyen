@@ -377,8 +377,8 @@ d'organisation nommées par un id serveur.
   - `versionCode = 1` dans les deux apps.
 - **Exploitation** : pas de sauvegarde de la base, pas de remontée des plantages des
   apps, journaux en `console.*` non structurés.
-- **Documentation** : [S] n'a ni `CLAUDE.md` ni `README`. Le `CLAUDE.md` de [C] cite
-  encore « 82 tests » côté backend, alors qu'il y en a 139.
+- **Documentation** : [S] n'a ni notes de développement ni `README`. Les notes de
+  développement de [C] citent encore « 82 tests » côté backend, alors qu'il y en a 139.
 
 ---
 
@@ -536,6 +536,6 @@ peut rien publier, et un mauvais mot de passe est refusé.
 
 ---
 
-*Audit initial en lecture seule (§1 à §4) : aucun fichier source n'avait été modifié. Seuls `CLAUDE.md` ([C]
-et [B]) avaient été mis à jour, pour décrire l'app secouriste. Preuve de C3 exécutée dans un conteneur jetable ; requêtes en lecture seule sur la base de dev pour
+*Audit initial en lecture seule (§1 à §4) : aucun fichier source n'avait été modifié. Seules les notes de
+développement ([C] et [B]) avaient été mises à jour, pour décrire l'app secouriste. Preuve de C3 exécutée dans un conteneur jetable ; requêtes en lecture seule sur la base de dev pour
 les chiffres de 3.2. Le §5 suit les correctifs appliqués ensuite.*

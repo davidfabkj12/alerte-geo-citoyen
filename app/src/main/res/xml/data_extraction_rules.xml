@@ -1,19 +1,15 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 et plus. Les préférences chiffrées (alerte_geo_prefs) ne doivent ni être
+    sauvegardées ni transférées : leur clé reste dans le Keystore de l'ancien
+    téléphone, et EncryptedSharedPreferences plante à l'ouverture d'un fichier
+    restauré sans sa clé. L'utilisateur se reconnecte simplement.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="alerte_geo_prefs.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="alerte_geo_prefs.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>
