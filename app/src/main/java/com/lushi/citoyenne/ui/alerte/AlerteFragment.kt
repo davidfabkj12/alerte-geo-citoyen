@@ -133,14 +133,16 @@ class AlerteFragment : Fragment() {
 
         // Sélection par défaut -médical
         binding.toggleType.check(R.id.btn_medical)
-
-        // Réafficher une éventuelle alerte encore active (app relancée / onglet recréé).
-        viewModel.restaurerAlerteActive()
     }
 
     private fun setupObservers() {
         // État de la connexion temps réel (indicateur d'en-tête).
+        var premierEtat = true
         MqttManager.connecte.observe(viewLifecycleOwner) { connecte ->
+            // La première valeur arrive aussi hors ligne. Restaurer alors le SOS local.
+            if (connecte) viewModel.actualiserApresConnexion()
+            else if (premierEtat) viewModel.restaurerAlerteActive()
+            premierEtat = false
             val couleur = if (connecte) R.color.mqtt_connected else R.color.mqtt_disconnected
             val libelle = if (connecte) R.string.mqtt_connected else R.string.mqtt_disconnected
             binding.mqttIndicator.backgroundTintList =
@@ -253,7 +255,9 @@ class AlerteFragment : Fragment() {
                     // Si toujours prise en charge : reprendre le suivi du secouriste (carte +
                     // bouton appel) via MQTT, à partir des infos renvoyées par mes-alertes.
                     val sec = a.secouriste
-                    if (sec != null && statutCourant in setOf("en_cours", "en_route", "sur_place")) {
+                    val terminee = a.statut == "cloture" || a.statut == "annulee"
+                    val priseEnCharge = sec != null && a.statut in setOf("en_cours", "en_route", "sur_place")
+                    if (statutCourant == a.statut && (terminee || priseEnCharge)) {
                         MqttManager.restaurerSuivi(
                             NotificationCitoyen(
                                 alerte_id = a.id,

@@ -104,6 +104,24 @@ class AlerteViewModel(
         restaurerAlerteActive()
     }
 
+    /** Relire le statut si le broker a perdu la session persistante pendant la coupure. */
+    fun actualiserApresConnexion() {
+        val id = alerteEnCoursId
+        if (id == null) {
+            if (_uiState.value is AlerteUiState.Idle) restaurerAlerteActive()
+            return
+        }
+        val etat = _uiState.value
+        if (etat !is AlerteUiState.Active && etat !is AlerteUiState.Success) return
+        viewModelScope.launch {
+            val resultat = repository.mesAlertes()
+            if (resultat !is AuthResult.Success || alerteEnCoursId != id || _uiState.value !== etat) return@launch
+            // Une clôture manquée doit aussi arrêter le suivi de cette alerte.
+            val alerte = resultat.data.firstOrNull { it.id == id } ?: return@launch
+            _uiState.value = AlerteUiState.Active(alerte)
+        }
+    }
+
     /** Charge (une fois) les numéros d'urgence configurés côté serveur. */
     fun chargerNumerosUrgence() {
         if (numerosCharges) return

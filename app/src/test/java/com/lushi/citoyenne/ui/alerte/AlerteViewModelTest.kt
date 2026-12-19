@@ -253,4 +253,26 @@ class AlerteViewModelTest {
 
         assertEquals("a7", (vm.uiState.value as AlerteUiState.Active).alerte.id)
     }
+
+    @Test
+    fun `la reconnexion retrouve la prise en charge puis la cloture du meme SOS`() {
+        val a = AlerteHistorique("a1", "medical", "en_attente", -11.6, 27.4, null, null)
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(a))
+        vm.restaurerAlerteActive()
+        for (statut in listOf("en_cours", "cloture")) {
+            val maj = a.copy(statut = statut)
+            coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(a.copy(id = "autre"), maj))
+            vm.actualiserApresConnexion()
+            assertEquals(maj, (vm.uiState.value as AlerteUiState.Active).alerte)
+        }
+    }
+
+    @Test
+    fun `la reconnexion laisse WorkManager terminer le SOS en attente`() {
+        store.sos = SosEnAttente("cle", "medical", -11.6, 27.4, null, "2026-12-19T12:00:00Z")
+        vm.restaurerAlerteActive()
+        vm.actualiserApresConnexion()
+        assertEquals(AlerteUiState.EnAttenteReseau, vm.uiState.value)
+        coVerify(exactly = 0) { repo.mesAlertes() }
+    }
 }
