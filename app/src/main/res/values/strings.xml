@@ -19,6 +19,9 @@
 
     <!-- Alerte -->
     <string name="sos_label">Envoyer une alerte</string>
+    <string name="sos_confirmation_titre">Envoyer un SOS ?</string>
+    <string name="sos_confirmation_message">Votre position et les informations de l\'incident seront transmises aux secours.</string>
+    <string name="sos_confirmation_envoyer">Envoyer le SOS</string>
     <string name="sos_hint">Maintenez 3 secondes pour alerter les secours</string>
     <string name="label_type_incident">Type d\'incident</string>
     <string name="label_description">Description (optionnel)</string>

@@ -262,6 +262,7 @@
                         android:layout_height="160dp"
                         android:layout_gravity="center"
                         android:text="SOS"
+                        android:contentDescription="@string/sos_confirmation_envoyer"
                         android:textSize="34sp"
                         android:textStyle="bold"
                         android:textColor="@color/white"

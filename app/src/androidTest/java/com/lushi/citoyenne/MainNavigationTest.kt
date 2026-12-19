@@ -2,6 +2,9 @@ package com.lushi.citoyenne
 
 import android.Manifest
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inspector.WindowInspector
+import androidx.test.filters.SdkSuppress
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
@@ -56,6 +59,35 @@ class MainNavigationTest {
     fun demarrage_affiche_l_ecran_alerte() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             attendreVueVisible(scenario, R.id.btn_sos)
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    fun clic_accessible_du_sos_demande_confirmation_et_permet_annulation() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            attendreVueVisible(scenario, R.id.btn_sos)
+            scenario.onActivity { a ->
+                val sos = a.findViewById<View>(R.id.btn_sos)
+                // Le GPS peut manquer sur la machine de test. Ne jamais valider l'envoi.
+                sos.isEnabled = true
+                assertTrue(sos.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { a ->
+                val fenetre = WindowInspector.getGlobalWindowViews().single {
+                    it.findViewById<View>(android.R.id.button1) != null
+                }
+                val confirmer = fenetre.findViewById<android.widget.Button>(android.R.id.button1)
+                assertTrue(confirmer.text == a.getString(R.string.sos_confirmation_envoyer))
+                assertTrue(fenetre.findViewById<View>(android.R.id.button2).performClick())
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity {
+                assertTrue(WindowInspector.getGlobalWindowViews().none { vue ->
+                    vue.findViewById<View>(android.R.id.button1) != null
+                })
+            }
         }
     }
 

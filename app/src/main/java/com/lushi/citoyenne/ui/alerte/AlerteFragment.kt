@@ -4,7 +4,6 @@ import android.Manifest
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,7 +19,9 @@ import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -363,7 +364,8 @@ class AlerteFragment : Fragment() {
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
+    private var confirmationSos: AlertDialog? = null
+
     private fun setupListeners() {
         binding.toggleType.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -380,6 +382,19 @@ class AlerteFragment : Fragment() {
 
         // Déclenchement par MAINTIEN PROLONGÉ (3 s) : un simple tap ne fait rien, pour
         // éviter les envois accidentels (poche, enfant qui joue…). Un anneau se remplit.
+        // TalkBack et le clavier envoient un clic sans maintien tactile.
+        binding.btnSos.setOnClickListener {
+            if (confirmationSos?.isShowing == true || sosAnimator?.isRunning == true) return@setOnClickListener
+            confirmationSos = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.sos_confirmation_titre)
+                .setMessage(R.string.sos_confirmation_message)
+                .setNegativeButton(R.string.annuler, null)
+                .setPositiveButton(R.string.sos_confirmation_envoyer) { _, _ ->
+                    if (_binding?.btnSos?.isEnabled == true && isResumed) declencherEnvoiSos()
+                }
+                .setOnDismissListener { confirmationSos = null }
+                .show()
+        }
         binding.btnSos.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { v.isPressed = true; demarrerMaintienSos(); true }
@@ -559,6 +574,8 @@ class AlerteFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        confirmationSos?.dismiss()
+        confirmationSos = null
         super.onDestroyView()
         sosAnimator?.cancel()
         sosAnimator = null
