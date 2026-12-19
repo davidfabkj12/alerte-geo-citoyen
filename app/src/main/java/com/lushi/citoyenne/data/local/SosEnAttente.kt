@@ -26,6 +26,14 @@ interface SosEnAttenteStore {
     fun sauver(sos: SosEnAttente)
     fun lire(): SosEnAttente?
     fun effacer()
+
+    /**
+     * Refus définitif du serveur pour un SOS envoyé en différé. Conservé jusqu'à ce
+     * que l'écran d'alerte l'affiche : la notification peut être refusée ou balayée.
+     */
+    fun noterRefus(message: String)
+    fun lireRefus(): String?
+    fun effacerRefus()
 }
 
 /**
@@ -42,4 +50,10 @@ class SosEnAttenteLocal(private val tokenManager: TokenManager) : SosEnAttenteSt
     }
 
     override fun effacer() = tokenManager.clearSosEnAttente()
+
+    override fun noterRefus(message: String) = tokenManager.saveSosRefuse(message)
+
+    override fun lireRefus(): String? = tokenManager.getSosRefuse()
+
+    override fun effacerRefus() = tokenManager.clearSosRefuse()
 }

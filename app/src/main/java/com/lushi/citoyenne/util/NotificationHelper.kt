@@ -66,7 +66,7 @@ object NotificationHelper {
         try {
             NotificationManagerCompat.from(context).notify(ID_NOTIF_SOS, notification)
         } catch (_: SecurityException) {
-            // Notifications refusées : l'écran d'alerte affiche de toute façon le résultat.
+            // Notifications refusées : l'écran d'alerte affiche le résultat à la réouverture.
         }
     }
 

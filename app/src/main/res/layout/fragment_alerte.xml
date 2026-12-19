@@ -359,9 +359,10 @@
                     android:padding="16dp">
 
                     <TextView
+                        android:id="@+id/tv_titre_statut"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Alerte en cours"
+                        android:text="@string/titre_alerte_en_cours"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary" />
