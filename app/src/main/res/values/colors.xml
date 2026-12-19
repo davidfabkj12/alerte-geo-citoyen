@@ -18,6 +18,9 @@
     <color name="status_closed">#7F8C8D</color>
     <color name="status_closed_bg">#F2F3F4</color>
 
+    <!-- Texte d'avertissement lisible sur status_waiting_bg (contraste supérieur à 7:1) -->
+    <color name="avertissement_texte">#6E4A00</color>
+
     <!-- Confirmé / succès -->
     <color name="green_confirm">#27AE60</color>
     <color name="green_light">#EAFAF1</color>

@@ -36,6 +36,57 @@
                 android:textSize="14sp"
                 android:textColor="@color/text_secondary" />
 
+            <!-- Notifications refusées : les alertes des proches n'arriveraient pas -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_notifications"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/avertissement_texte"
+                app:strokeWidth="1dp"
+                app:cardBackgroundColor="@color/status_waiting_bg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="6dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:text="@string/notif_proches_bloquees_titre"
+                        android:textColor="@color/avertissement_texte"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/notif_proches_bloquees_texte"
+                        android:textColor="@color/avertissement_texte"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_activer_notifications"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="end"
+                        android:minHeight="48dp"
+                        android:singleLine="false"
+                        android:text="@string/notif_proches_bloquees_action"
+                        android:textColor="@color/avertissement_texte" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Invitations reçues (masqué s'il n'y en a pas) -->
             <LinearLayout
                 android:id="@+id/section_invitations"
