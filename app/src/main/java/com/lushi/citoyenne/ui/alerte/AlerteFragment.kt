@@ -16,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -56,6 +57,9 @@ class AlerteFragment : Fragment() {
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private var locationCallback: LocationCallback? = null
+    // Niveau de permission du suivi en cours : passé de l'approximatif au précis, il
+    // faut se réabonner pour recevoir des positions précises.
+    private var suiviPrecis: Boolean? = null
     private var telSecouriste: String? = null
 
     // Maintien prolongé du bouton SOS (anti-déclenchement accidentel). Minuté sur
@@ -185,7 +189,10 @@ class AlerteFragment : Fragment() {
             }
         }
 
-        viewModel.numerosUrgence.observe(viewLifecycleOwner) { afficherNumerosUrgence(it) }
+        viewModel.numerosUrgence.observe(viewLifecycleOwner) {
+            afficherNumerosUrgence(it)
+            majUrgenceLocalisation()
+        }
 
         // Envoi différé du SOS (pas de réseau au moment du SOS) : dès qu'il aboutit
         // ou est refusé, on relit l'état réel de l'alerte.
@@ -212,6 +219,8 @@ class AlerteFragment : Fragment() {
                 binding.btnActionLocalisation.text = getString(action.libelle)
                 binding.btnActionLocalisation.setOnClickListener { agirSurLocalisation(action) }
             }
+            if (presentation.numerosUrgence) viewModel.chargerNumerosUrgence()
+            majUrgenceLocalisation()
             majBoutonSos()
         }
 
@@ -434,8 +443,13 @@ class AlerteFragment : Fragment() {
     /** Un bouton d'appel par numéro configuré côté serveur (aucun numéro n'est codé en dur). */
     private fun afficherNumerosUrgence(numeros: List<NumeroUrgence>) {
         val b = _binding ?: return
-        b.layoutNumerosUrgence.removeAllViews()
         b.tvEscaladeAppeler.visibility = if (numeros.isEmpty()) View.GONE else View.VISIBLE
+        remplirNumeros(b.layoutNumerosUrgence, numeros)
+        remplirNumeros(b.layoutNumerosLocalisation, numeros)
+    }
+
+    private fun remplirNumeros(conteneur: LinearLayout, numeros: List<NumeroUrgence>) {
+        conteneur.removeAllViews()
         for (n in numeros) {
             val bouton = MaterialButton(
                 requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle
@@ -443,8 +457,17 @@ class AlerteFragment : Fragment() {
                 text = "${n.libelle} : ${n.numero}"
                 setOnClickListener { requireContext().appeler(n.numero) }
             }
-            b.layoutNumerosUrgence.addView(bouton)
+            conteneur.addView(bouton)
         }
+    }
+
+    /** Numéros d'urgence dans la carte de position, quand aucune position n'est possible. */
+    private fun majUrgenceLocalisation() {
+        val b = _binding ?: return
+        val etat = viewModel.gpsState.value ?: return
+        val visible = presentationLocalisation(etat).numerosUrgence &&
+            !viewModel.numerosUrgence.value.isNullOrEmpty()
+        b.groupeUrgenceLocalisation.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     // ── Repli SMS quand l'envoi par Internet échoue ─────────────────────────────
@@ -523,6 +546,8 @@ class AlerteFragment : Fragment() {
         val actif = sosActivable(viewModel.gpsState.value, sosAutoriseParAlerte)
         b.btnSos.isEnabled = actif
         b.btnSos.alpha = if (actif) 1.0f else 0.5f
+        // La consigne « Maintenez 3 secondes » n'a de sens que si le SOS est actif.
+        b.tvSosHint.visibility = if (actif) View.VISIBLE else View.GONE
     }
 
     override fun onResume() {
@@ -542,12 +567,14 @@ class AlerteFragment : Fragment() {
     private fun verifierLocalisation() {
         if (_binding == null) return
         val precise = permis(Manifest.permission.ACCESS_FINE_LOCATION)
+        // Position approximative seule : le SOS reste possible (mieux qu'aucune alerte),
+        // la précision envoyée avertit le secouriste qu'il doit appeler la victime.
+        val approximative = permis(Manifest.permission.ACCESS_COARSE_LOCATION)
         val gestionnaire = requireContext().getSystemService(LocationManager::class.java)
         when {
             !precise && !permissionDemandee -> demanderPermission()
-            !precise -> viewModel.setGpsEtat(
+            !precise && !approximative -> viewModel.setGpsEtat(
                 GpsState.PermissionRefusee(
-                    approximative = permis(Manifest.permission.ACCESS_COARSE_LOCATION),
                     // Après un refus, Android ne montre plus la demande si l'utilisateur a
                     // choisi de ne plus être sollicité : il faut alors ouvrir les paramètres.
                     definitive = !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -576,7 +603,15 @@ class AlerteFragment : Fragment() {
 
     private fun agirSurLocalisation(action: ActionLocalisation) {
         when (action) {
-            ActionLocalisation.AUTORISER, ActionLocalisation.AUTORISER_PRECISE -> demanderPermission()
+            ActionLocalisation.AUTORISER -> demanderPermission()
+            // Android ne repropose plus la position précise après des refus répétés :
+            // seuls les paramètres de l'application permettent alors de l'accorder.
+            ActionLocalisation.AUTORISER_PRECISE ->
+                if (permissionDemandee && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                    agirSurLocalisation(ActionLocalisation.OUVRIR_PARAMETRES_APPLI)
+                } else {
+                    demanderPermission()
+                }
             ActionLocalisation.OUVRIR_PARAMETRES_APPLI -> ouvrirReglage(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                     .setData(Uri.fromParts("package", requireContext().packageName, null))
@@ -595,7 +630,13 @@ class AlerteFragment : Fragment() {
     }
 
     private fun startLocationUpdates() {
-        if (locationCallback != null) return // déjà abonné : le flux reprend seul
+        val precis = permis(Manifest.permission.ACCESS_FINE_LOCATION)
+        locationCallback?.let {
+            if (suiviPrecis == precis) return // déjà abonné : le flux reprend seul
+            fusedLocationClient.removeLocationUpdates(it)
+            locationCallback = null
+        }
+        suiviPrecis = precis
         val locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY, 10000L
         ).setMinUpdateIntervalMillis(5000L).build()
@@ -603,7 +644,7 @@ class AlerteFragment : Fragment() {
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 val location: Location = result.lastLocation ?: return
-                viewModel.setGpsPosition(location.latitude, location.longitude)
+                publierPosition(location, precis)
             }
         }
 
@@ -613,7 +654,7 @@ class AlerteFragment : Fragment() {
             // Le flux régulier la remplace dès qu'un point plus récent arrive.
             fusedLocationClient.lastLocation.addOnSuccessListener { derniere ->
                 if (derniere != null && viewModel.gpsState.value is GpsState.Searching) {
-                    viewModel.setGpsPosition(derniere.latitude, derniere.longitude)
+                    publierPosition(derniere, precis)
                 }
             }
             fusedLocationClient.requestLocationUpdates(
@@ -627,6 +668,17 @@ class AlerteFragment : Fragment() {
         }
     }
 
+    /** Position transmise avec sa précision et l'heure de sa mesure (dernière position connue : parfois ancienne). */
+    private fun publierPosition(location: Location, precis: Boolean) {
+        viewModel.setGpsPosition(
+            location.latitude,
+            location.longitude,
+            precisionM = if (location.hasAccuracy()) location.accuracy else null,
+            mesureeA = location.time.takeIf { it > 0 },
+            approximative = !precis
+        )
+    }
+
     override fun onDestroyView() {
         confirmationSos?.dismiss()
         confirmationSos = null
@@ -635,6 +687,7 @@ class AlerteFragment : Fragment() {
         binding.btnSos.removeCallbacks(suiviMaintienSos)
         locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
         locationCallback = null // la prochaine vue se réabonnera (voir startLocationUpdates)
+        suiviPrecis = null
         _binding = null
     }
 

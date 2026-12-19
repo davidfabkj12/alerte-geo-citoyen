@@ -67,7 +67,7 @@ class AlerteViewModelTest {
         vm.setGpsPosition(-11.6, 27.4)
         vm.setGpsEtat(GpsState.Searching)
         assertTrue(vm.gpsState.value is GpsState.Ready)
-        vm.setGpsEtat(GpsState.PermissionRefusee(approximative = false, definitive = true))
+        vm.setGpsEtat(GpsState.PermissionRefusee(definitive = true))
         assertTrue(vm.gpsState.value is GpsState.PermissionRefusee)
     }
 
@@ -84,12 +84,12 @@ class AlerteViewModelTest {
         // gpsState par défaut = Searching
         vm.envoyerAlerte(null)
         assertTrue(vm.uiState.value is AlerteUiState.Error)
-        coVerify(exactly = 0) { repo.creerAlerte(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun `envoyerAlerte avec GPS pret et succes passe en Success`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData())
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -100,7 +100,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoyerAlerte en erreur repo passe en Error`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Vous avez déjà une alerte en cours.")
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -109,6 +109,35 @@ class AlerteViewModelTest {
         val s = vm.uiState.value
         assertTrue(s is AlerteUiState.Error)
         assertEquals("Vous avez déjà une alerte en cours.", (s as AlerteUiState.Error).message)
+    }
+
+    @Test
+    fun `envoyerAlerte transmet la precision et l'heure de la position, et les memorise`() {
+        val precision = mutableListOf<Float?>()
+        val heure = mutableListOf<String?>()
+        coEvery {
+            repo.creerAlerte(any(), any(), any(), any(), any(), any(), captureNullable(precision), captureNullable(heure))
+        } returns AuthResult.Error("pas de réseau", reseau = true)
+        // 19/12/2026 17:52:00 UTC
+        vm.setGpsPosition(-11.6, 27.4, precisionM = 1200f, mesureeA = 1_797_702_720_000L, approximative = true)
+
+        vm.envoyerAlerte(null)
+
+        assertEquals(listOf<Float?>(1200f), precision)
+        assertEquals(listOf<String?>("2026-12-19T17:52:00.000Z"), heure)
+        assertEquals(1200f, store.sos?.precisionM)
+        assertEquals("2026-12-19T17:52:00.000Z", store.sos?.positionAt)
+    }
+
+    @Test
+    fun `une position approximative permet d'envoyer le SOS`() {
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
+            AuthResult.Success(alerteData())
+        vm.setGpsPosition(-11.6, 27.4, precisionM = 2000f, approximative = true)
+
+        vm.envoyerAlerte(null)
+
+        assertTrue(vm.uiState.value is AlerteUiState.Success)
     }
 
     // --- Annulation ---
@@ -122,7 +151,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `annuler une alerte envoyee appelle le repo et passe en Annulee`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData(id = "a1"))
         coEvery { repo.annulerAlerte("a1") } returns AuthResult.Success(Unit)
         vm.setGpsPosition(-11.6, 27.4)
@@ -177,7 +206,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoi sans reseau - SOS memorise, envoi differe programme, etat EnAttenteReseau`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Serveur injoignable. Vérifiez votre connexion.", reseau = true)
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -192,7 +221,7 @@ class AlerteViewModelTest {
     @Test
     fun `la cle envoyee au serveur est celle du SOS memorise`() {
         val cle = slot<String>()
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), capture(cle), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), capture(cle), any(), any(), any()) } returns
             AuthResult.Error("hors ligne", reseau = true)
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -203,7 +232,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoi reussi - SOS efface, pas d'envoi differe`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData())
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -215,7 +244,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `refus du serveur - SOS efface, erreur affichee, pas de nouvel essai`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Vous avez déjà une alerte en cours.")
         vm.setGpsPosition(-11.6, 27.4)
 

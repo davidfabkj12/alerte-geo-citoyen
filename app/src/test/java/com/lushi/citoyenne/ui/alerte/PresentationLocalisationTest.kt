@@ -10,6 +10,7 @@ import org.junit.Test
 class PresentationLocalisationTest {
 
     private val position = GpsState.Ready(-11.66, 27.48)
+    private val approximative = GpsState.Ready(-11.66, 27.48, precisionM = 2000f, approximative = true)
 
     @Test
     fun `le SOS n'est actif qu'avec une position et l'accord de l'etat d'alerte`() {
@@ -20,31 +21,31 @@ class PresentationLocalisationTest {
             GpsState.Searching,
             GpsState.Unavailable,
             GpsState.LocalisationCoupee,
-            GpsState.PermissionRefusee(approximative = true, definitive = false),
+            GpsState.PermissionRefusee(definitive = false),
             null
         ).forEach { assertFalse("$it", sosActivable(it, autoriseParAlerte = true)) }
     }
 
     @Test
+    fun `une position approximative permet le SOS et propose la position precise`() {
+        assertTrue(sosActivable(approximative, autoriseParAlerte = true))
+        val p = presentationLocalisation(approximative)
+        assertEquals(R.string.loc_position_approximative, p.message)
+        assertEquals(ActionLocalisation.AUTORISER_PRECISE, p.action)
+        assertFalse(p.numerosUrgence)
+    }
+
+    @Test
     fun `permission refusee une premiere fois propose de l'autoriser`() {
-        val p = presentationLocalisation(GpsState.PermissionRefusee(approximative = false, definitive = false))
+        val p = presentationLocalisation(GpsState.PermissionRefusee(definitive = false))
         assertEquals(R.string.loc_permission_refusee, p.message)
         assertEquals(ActionLocalisation.AUTORISER, p.action)
     }
 
     @Test
-    fun `position approximative seule demande la position precise`() {
-        val p = presentationLocalisation(GpsState.PermissionRefusee(approximative = true, definitive = false))
-        assertEquals(R.string.loc_position_approximative, p.message)
-        assertEquals(ActionLocalisation.AUTORISER_PRECISE, p.action)
-    }
-
-    @Test
     fun `refus definitif renvoie vers les parametres de l'application`() {
-        listOf(true, false).forEach { approximative ->
-            val p = presentationLocalisation(GpsState.PermissionRefusee(approximative, definitive = true))
-            assertEquals(ActionLocalisation.OUVRIR_PARAMETRES_APPLI, p.action)
-        }
+        val p = presentationLocalisation(GpsState.PermissionRefusee(definitive = true))
+        assertEquals(ActionLocalisation.OUVRIR_PARAMETRES_APPLI, p.action)
     }
 
     @Test
@@ -52,6 +53,18 @@ class PresentationLocalisationTest {
         val p = presentationLocalisation(GpsState.LocalisationCoupee)
         assertEquals(R.string.loc_desactivee, p.message)
         assertEquals(ActionLocalisation.OUVRIR_PARAMETRES_LOCALISATION, p.action)
+    }
+
+    @Test
+    fun `sans position possible, les numeros d'urgence sont proposes`() {
+        listOf(
+            GpsState.PermissionRefusee(definitive = false),
+            GpsState.PermissionRefusee(definitive = true),
+            GpsState.LocalisationCoupee,
+            GpsState.Unavailable
+        ).forEach { assertTrue("$it", presentationLocalisation(it).numerosUrgence) }
+        listOf(GpsState.Searching, position, approximative)
+            .forEach { assertFalse("$it", presentationLocalisation(it).numerosUrgence) }
     }
 
     @Test

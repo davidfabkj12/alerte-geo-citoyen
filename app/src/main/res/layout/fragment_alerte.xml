@@ -136,6 +136,29 @@
                         android:minHeight="48dp"
                         android:visibility="gone" />
 
+                    <!-- Aucune position possible : numéros d'urgence configurés côté serveur -->
+                    <LinearLayout
+                        android:id="@+id/groupe_urgence_localisation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/loc_sans_position_appeler"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:id="@+id/layout_numeros_localisation"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
             </androidx.cardview.widget.CardView>
@@ -306,6 +329,7 @@
                 </FrameLayout>
 
                 <TextView
+                    android:id="@+id/tv_sos_hint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"

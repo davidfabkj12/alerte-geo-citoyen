@@ -33,13 +33,25 @@ sealed class AlerteUiState {
 
 sealed class GpsState {
     object Searching : GpsState()
-    data class Ready(val latitude: Double, val longitude: Double) : GpsState()
+    /**
+     * Position obtenue. [precisionM] : rayon d'incertitude annoncé par le téléphone ;
+     * [mesureeA] : heure de la mesure (ms depuis 1970) ; [approximative] : seule la
+     * position approximative est autorisée. Le SOS reste possible : mieux vaut une
+     * alerte imprécise que pas d'alerte, et le secouriste est averti.
+     */
+    data class Ready(
+        val latitude: Double,
+        val longitude: Double,
+        val precisionM: Float? = null,
+        val mesureeA: Long? = null,
+        val approximative: Boolean = false
+    ) : GpsState()
     /**
      * Permission de position précise absente. [approximative] : seule la position
      * approximative est accordée. [definitive] : Android n'affichera plus la demande,
      * il faut passer par les paramètres de l'application.
      */
-    data class PermissionRefusee(val approximative: Boolean, val definitive: Boolean) : GpsState()
+    data class PermissionRefusee(val definitive: Boolean) : GpsState()
     /** Localisation désactivée dans les réglages du téléphone. */
     object LocalisationCoupee : GpsState()
     object Unavailable : GpsState()
@@ -141,8 +153,14 @@ class AlerteViewModel(
         }
     }
 
-    fun setGpsPosition(latitude: Double, longitude: Double) {
-        _gpsState.value = GpsState.Ready(latitude, longitude)
+    fun setGpsPosition(
+        latitude: Double,
+        longitude: Double,
+        precisionM: Float? = null,
+        mesureeA: Long? = null,
+        approximative: Boolean = false
+    ) {
+        _gpsState.value = GpsState.Ready(latitude, longitude, precisionM, mesureeA, approximative)
     }
 
     fun setGpsUnavailable() {
@@ -179,7 +197,9 @@ class AlerteViewModel(
             latitude = gps.latitude,
             longitude = gps.longitude,
             description = description,
-            declencheeAt = DateUtils.maintenantIso()
+            declencheeAt = DateUtils.maintenantIso(),
+            precisionM = gps.precisionM,
+            positionAt = gps.mesureeA?.let { DateUtils.isoDepuis(it) }
         )
         sosEnAttente.sauver(sos)
         _uiState.value = AlerteUiState.Loading
@@ -191,7 +211,9 @@ class AlerteViewModel(
                 typeIncident = sos.typeIncident,
                 description = sos.description,
                 cleClient = sos.cle,
-                declencheeAt = sos.declencheeAt
+                declencheeAt = sos.declencheeAt,
+                precisionM = sos.precisionM,
+                positionAt = sos.positionAt
             )) {
                 is AuthResult.Success -> {
                     sosEnAttente.effacer()

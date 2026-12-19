@@ -14,7 +14,11 @@ data class SosEnAttente(
     val latitude: Double,
     val longitude: Double,
     val description: String?,
-    val declencheeAt: String
+    val declencheeAt: String,
+    // Précision (mètres) et heure de la position ; nulles dans un SOS mémorisé
+    // par une version précédente de l'application.
+    val precisionM: Float? = null,
+    val positionAt: String? = null
 )
 
 /** Mémorisation du SOS en attente d'envoi (au plus un à la fois). */

@@ -29,7 +29,8 @@
     <string name="label_gps_ready">Position obtenue</string>
     <string name="label_gps_error">GPS indisponible</string>
     <string name="loc_permission_refusee">Autorisez la localisation pour pouvoir envoyer un SOS</string>
-    <string name="loc_position_approximative">Les secours ont besoin de votre position précise pour vous trouver</string>
+    <string name="loc_position_approximative">Position approximative : le SOS reste possible, les secours vous appelleront pour vous situer</string>
+    <string name="loc_sans_position_appeler">Sans position, appelez directement les secours :</string>
     <string name="loc_desactivee">La localisation du téléphone est désactivée</string>
     <string name="loc_action_autoriser">Autoriser la localisation</string>
     <string name="loc_action_autoriser_precise">Autoriser la position précise</string>

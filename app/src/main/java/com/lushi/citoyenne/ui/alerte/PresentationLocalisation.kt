@@ -11,23 +11,33 @@ enum class ActionLocalisation(@StringRes val libelle: Int) {
     OUVRIR_PARAMETRES_LOCALISATION(R.string.loc_action_activer)
 }
 
-/** Message de la carte de position, et action proposée s'il y en a une. */
-data class PresentationLocalisation(@StringRes val message: Int, val action: ActionLocalisation?)
+/**
+ * Message de la carte de position, action proposée s'il y en a une, et numéros
+ * d'urgence à proposer quand aucune position ne peut être obtenue.
+ */
+data class PresentationLocalisation(
+    @StringRes val message: Int,
+    val action: ActionLocalisation?,
+    val numerosUrgence: Boolean = false
+)
 
 fun presentationLocalisation(etat: GpsState): PresentationLocalisation = when (etat) {
     is GpsState.Searching -> PresentationLocalisation(R.string.label_gps_searching, null)
-    is GpsState.Ready -> PresentationLocalisation(R.string.label_gps_ready, null)
-    is GpsState.PermissionRefusee -> PresentationLocalisation(
-        if (etat.approximative) R.string.loc_position_approximative else R.string.loc_permission_refusee,
-        when {
-            etat.definitive -> ActionLocalisation.OUVRIR_PARAMETRES_APPLI
-            etat.approximative -> ActionLocalisation.AUTORISER_PRECISE
-            else -> ActionLocalisation.AUTORISER
+    is GpsState.Ready ->
+        if (etat.approximative) {
+            PresentationLocalisation(R.string.loc_position_approximative, ActionLocalisation.AUTORISER_PRECISE)
+        } else {
+            PresentationLocalisation(R.string.label_gps_ready, null)
         }
+    is GpsState.PermissionRefusee -> PresentationLocalisation(
+        R.string.loc_permission_refusee,
+        if (etat.definitive) ActionLocalisation.OUVRIR_PARAMETRES_APPLI else ActionLocalisation.AUTORISER,
+        numerosUrgence = true
     )
-    is GpsState.LocalisationCoupee ->
-        PresentationLocalisation(R.string.loc_desactivee, ActionLocalisation.OUVRIR_PARAMETRES_LOCALISATION)
-    is GpsState.Unavailable -> PresentationLocalisation(R.string.error_gps, null)
+    is GpsState.LocalisationCoupee -> PresentationLocalisation(
+        R.string.loc_desactivee, ActionLocalisation.OUVRIR_PARAMETRES_LOCALISATION, numerosUrgence = true
+    )
+    is GpsState.Unavailable -> PresentationLocalisation(R.string.error_gps, null, numerosUrgence = true)
 }
 
 /**
