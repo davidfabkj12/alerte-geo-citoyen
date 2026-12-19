@@ -28,6 +28,8 @@ sealed class AlerteUiState {
     object EnAttenteReseau : AlerteUiState()
     object Annulation : AlerteUiState()
     object Annulee : AlerteUiState()
+    // SOS envoyé en différé puis refusé par le serveur : le citoyen doit le savoir.
+    data class RefusEnvoiDiffere(val message: String) : AlerteUiState()
     data class Error(val message: String) : AlerteUiState()
 }
 
@@ -98,25 +100,41 @@ class AlerteViewModel(
             _uiState.value = AlerteUiState.EnAttenteReseau
             return
         }
+        val refus = sosEnAttente.lireRefus()
         viewModelScope.launch {
             val result = repository.mesAlertes()
             if (result is AuthResult.Success) {
                 // mes-alertes est trié du plus récent au plus ancien côté backend.
                 val active = result.data.firstOrNull { it.statut !in statutsTermines }
                 if (active != null && alerteEnCoursId == null) {
+                    // Une alerte suit déjà son cours : c'est elle qu'il faut montrer.
+                    if (refus != null) sosEnAttente.effacerRefus()
                     alerteEnCoursId = active.id
                     _uiState.value = AlerteUiState.Active(active)
+                } else if (refus != null) {
+                    afficherRefus(refus)
                 } else if (_uiState.value is AlerteUiState.EnAttenteReseau) {
                     _uiState.value = AlerteUiState.Idle
                 }
+            } else if (refus != null) {
+                afficherRefus(refus)
             }
+        }
+    }
+
+    private fun afficherRefus(message: String) {
+        sosEnAttente.effacerRefus()
+        // Un nouveau SOS lancé entre-temps passe avant l'ancien refus.
+        val etat = _uiState.value
+        if (etat is AlerteUiState.Idle || etat is AlerteUiState.EnAttenteReseau) {
+            _uiState.value = AlerteUiState.RefusEnvoiDiffere(message)
         }
     }
 
     /**
      * L'envoi différé s'est terminé (réussi ou refusé) : on relit l'état réel. En
      * cas de succès, l'alerte active est retrouvée sur le serveur ; en cas de refus,
-     * le SOS a été effacé et l'écran revient à l'état initial.
+     * le SOS a été effacé et l'écran affiche le motif du refus.
      */
     fun surFinEnvoiDiffere() {
         if (_uiState.value !is AlerteUiState.EnAttenteReseau) return

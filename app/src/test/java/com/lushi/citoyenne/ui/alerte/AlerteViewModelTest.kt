@@ -41,6 +41,10 @@ class AlerteViewModelTest {
         override fun sauver(sos: SosEnAttente) { this.sos = sos }
         override fun lire() = sos
         override fun effacer() { sos = null }
+        var refus: String? = null
+        override fun noterRefus(message: String) { refus = message }
+        override fun lireRefus() = refus
+        override fun effacerRefus() { refus = null }
     }
 
     @Before
@@ -290,6 +294,55 @@ class AlerteViewModelTest {
         vm.surFinEnvoiDiffere()
 
         assertEquals("a7", (vm.uiState.value as AlerteUiState.Active).alerte.id)
+    }
+
+    @Test
+    fun `envoi differe refuse - le motif s'affiche meme sans notification`() {
+        // Défaut corrigé : l'écran revenait à l'état initial sans rien dire au citoyen.
+        store.sos = sosMemorise
+        vm.restaurerAlerteActive()
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(emptyList())
+
+        store.sos = null // le worker a effacé le SOS…
+        store.noterRefus("Trop d'alertes envoyées en peu de temps.") // …et noté le refus
+        vm.surFinEnvoiDiffere()
+
+        assertEquals(
+            AlerteUiState.RefusEnvoiDiffere("Trop d'alertes envoyées en peu de temps."),
+            vm.uiState.value
+        )
+        assertNull(store.refus) // montré une seule fois
+    }
+
+    @Test
+    fun `refus survenu application fermee - affiche a la reouverture, meme hors ligne`() {
+        store.noterRefus("Session expirée")
+        coEvery { repo.mesAlertes() } returns AuthResult.Error("Pas de réseau", reseau = true)
+
+        vm.restaurerAlerteActive()
+
+        assertEquals(AlerteUiState.RefusEnvoiDiffere("Session expirée"), vm.uiState.value)
+    }
+
+    @Test
+    fun `refus mais une alerte est deja active - l'alerte active passe avant`() {
+        store.noterRefus("Une alerte est déjà en cours")
+        val active = AlerteHistorique("a9", "medical", "en_cours", -11.6, 27.4, null, null, null)
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(active))
+
+        vm.restaurerAlerteActive()
+
+        assertEquals("a9", (vm.uiState.value as AlerteUiState.Active).alerte.id)
+        assertNull(store.refus)
+    }
+
+    @Test
+    fun `sans refus note - l'ecran reste a l'etat initial`() {
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(emptyList())
+
+        vm.restaurerAlerteActive()
+
+        assertEquals(AlerteUiState.Idle, vm.uiState.value)
     }
 
     @Test

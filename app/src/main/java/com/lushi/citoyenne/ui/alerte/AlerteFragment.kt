@@ -226,6 +226,9 @@ class AlerteFragment : Fragment() {
 
         viewModel.uiState.observe(viewLifecycleOwner) { state ->
             val statutVisible = binding.cardStatut.visibility == View.VISIBLE
+            // Titre et bouton par défaut ; un échec d'envoi les remplace.
+            binding.tvTitreStatut.setText(R.string.titre_alerte_en_cours)
+            binding.btnAnnuler.setText(R.string.annuler_l_alerte)
             when (state) {
                 is AlerteUiState.Idle -> {
                     sosAutoriseParAlerte = true
@@ -321,17 +324,9 @@ class AlerteFragment : Fragment() {
                     Toast.makeText(requireContext(), "Alerte annulée", Toast.LENGTH_SHORT).show()
                     viewModel.reset()
                 }
-                is AlerteUiState.Error -> {
-                    sosAutoriseParAlerte = true
-                    binding.btnAnnuler.isEnabled = true
-                    binding.tvAlerteStatut.text = state.message
-                    binding.cardStatut.visibility = View.VISIBLE
-                    // Envoi impossible (souvent : pas de données) : proposer le SMS si un
-                    // numéro de secours est configuré et qu'on a une position à transmettre.
-                    val smsPossible = BuildConfig.SMS_SECOURS.isNotBlank() &&
-                        viewModel.gpsState.value is GpsState.Ready
-                    binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
-                }
+                is AlerteUiState.Error -> afficherEchecEnvoi(state.message)
+                is AlerteUiState.RefusEnvoiDiffere ->
+                    afficherEchecEnvoi(getString(R.string.sos_differe_refuse, state.message))
             }
             majBoutonSos()
             // Avec une grande police, le résultat du SOS peut apparaître hors écran.
@@ -515,6 +510,25 @@ class AlerteFragment : Fragment() {
         val b = _binding ?: return
         b.btnSos.removeCallbacks(suiviMaintienSos)
         b.progressSos.apply { progress = 0; visibility = View.INVISIBLE }
+    }
+
+    /** Envoi impossible ou refusé : message, et SOS de nouveau possible. */
+    private fun afficherEchecEnvoi(message: String) {
+        sosAutoriseParAlerte = true
+        // Aucune alerte n'est partie : le titre le dit, et le bouton ne fait que fermer.
+        binding.tvTitreStatut.setText(R.string.titre_alerte_non_envoyee)
+        binding.btnAnnuler.setText(R.string.fermer)
+        binding.btnAnnuler.visibility = View.VISIBLE
+        binding.btnAnnuler.isEnabled = true
+        binding.tvAlerteStatut.text = message
+        // Couleur du texte courant : celle de l'état précédent (orange) manquait de contraste.
+        binding.tvAlerteStatut.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary))
+        binding.cardStatut.visibility = View.VISIBLE
+        // Envoi impossible (souvent : pas de données) : proposer le SMS si un
+        // numéro de secours est configuré et qu'on a une position à transmettre.
+        val smsPossible = BuildConfig.SMS_SECOURS.isNotBlank() &&
+            viewModel.gpsState.value is GpsState.Ready
+        binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
     }
 
     private fun declencherEnvoiSos() {

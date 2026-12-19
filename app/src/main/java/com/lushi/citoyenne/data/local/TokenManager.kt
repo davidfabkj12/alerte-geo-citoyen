@@ -92,6 +92,17 @@ class TokenManager(context: Context) {
         prefs.edit().remove(KEY_SOS_EN_ATTENTE).commit()
     }
 
+    /** Motif du refus d'un SOS envoyé en différé, en attente d'affichage. */
+    fun saveSosRefuse(message: String) {
+        prefs.edit().putString(KEY_SOS_REFUSE, message).commit()
+    }
+
+    fun getSosRefuse(): String? = prefs.getString(KEY_SOS_REFUSE, null)
+
+    fun clearSosRefuse() {
+        prefs.edit().remove(KEY_SOS_REFUSE).commit()
+    }
+
     fun isLoggedIn(): Boolean = getToken() != null
 
     fun clear() {
@@ -109,5 +120,6 @@ class TokenManager(context: Context) {
         private const val KEY_MQTT_USER = "mqtt_user"
         private const val KEY_MQTT_PASS = "mqtt_pass"
         private const val KEY_SOS_EN_ATTENTE = "sos_en_attente"
+        private const val KEY_SOS_REFUSE = "sos_refuse"
     }
 }
