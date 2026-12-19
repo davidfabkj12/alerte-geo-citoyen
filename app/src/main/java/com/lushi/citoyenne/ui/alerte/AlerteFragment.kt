@@ -1,25 +1,25 @@
 package com.lushi.citoyenne.ui.alerte
 
 import android.Manifest
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.location.Location
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.LinearInterpolator
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.work.WorkManager
@@ -55,9 +55,26 @@ class AlerteFragment : Fragment() {
     private var locationCallback: LocationCallback? = null
     private var telSecouriste: String? = null
 
-    // Maintien prolongé du bouton SOS (anti-déclenchement accidentel).
-    private var sosAnimator: ValueAnimator? = null
+    // Maintien prolongé du bouton SOS (anti-déclenchement accidentel). Minuté sur
+    // l'horloge et non sur une animation : quand l'utilisateur désactive les animations,
+    // un animateur se termine aussitôt et l'envoi partirait au premier contact.
+    private var debutMaintienSos = 0L // 0 : aucun maintien en cours
     private var sosComplet = false
+    private val suiviMaintienSos = object : Runnable {
+        override fun run() {
+            val b = _binding ?: return
+            if (debutMaintienSos == 0L) return
+            val ecoule = SystemClock.uptimeMillis() - debutMaintienSos
+            b.progressSos.progress = (ecoule * 100 / DUREE_MAINTIEN_SOS_MS).toInt().coerceAtMost(100)
+            if (ecoule >= DUREE_MAINTIEN_SOS_MS) {
+                debutMaintienSos = 0L
+                sosComplet = true
+                declencherEnvoiSos()
+            } else {
+                b.btnSos.postOnAnimation(this)
+            }
+        }
+    }
 
     // --- Garde-fou « anti-retour » du statut affiché ---
     // L'écran reçoit le statut de deux sources concurrentes : les notifications MQTT
@@ -202,6 +219,7 @@ class AlerteFragment : Fragment() {
         }
 
         viewModel.uiState.observe(viewLifecycleOwner) { state ->
+            val statutVisible = binding.cardStatut.visibility == View.VISIBLE
             when (state) {
                 is AlerteUiState.Idle -> {
                     binding.btnSos.isEnabled = true
@@ -315,6 +333,13 @@ class AlerteFragment : Fragment() {
                     binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
                 }
             }
+            // Avec une grande police, le résultat du SOS peut apparaître hors écran.
+            val carte = binding.cardStatut
+            if (!statutVisible && carte.visibility == View.VISIBLE) {
+                carte.doOnPreDraw {
+                    carte.requestRectangleOnScreen(Rect(0, 0, carte.width, carte.height), true)
+                }
+            }
         }
     }
 
@@ -353,7 +378,8 @@ class AlerteFragment : Fragment() {
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
+    private var confirmationSos: AlertDialog? = null
+
     private fun setupListeners() {
         binding.toggleType.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -370,6 +396,19 @@ class AlerteFragment : Fragment() {
 
         // Déclenchement par MAINTIEN PROLONGÉ (3 s) : un simple tap ne fait rien, pour
         // éviter les envois accidentels (poche, enfant qui joue…). Un anneau se remplit.
+        // TalkBack et le clavier envoient un clic sans maintien tactile.
+        binding.btnSos.setOnClickListener {
+            if (confirmationSos?.isShowing == true || debutMaintienSos != 0L) return@setOnClickListener
+            confirmationSos = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.sos_confirmation_titre)
+                .setMessage(R.string.sos_confirmation_message)
+                .setNegativeButton(R.string.annuler, null)
+                .setPositiveButton(R.string.sos_confirmation_envoyer) { _, _ ->
+                    if (_binding?.btnSos?.isEnabled == true && isResumed) declencherEnvoiSos()
+                }
+                .setOnDismissListener { confirmationSos = null }
+                .show()
+        }
         binding.btnSos.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { v.isPressed = true; demarrerMaintienSos(); true }
@@ -446,37 +485,25 @@ class AlerteFragment : Fragment() {
 
     /** Démarre le remplissage de l'anneau ; au bout de 3 s, envoie l'alerte. */
     private fun demarrerMaintienSos() {
-        sosAnimator?.cancel()
+        binding.btnSos.removeCallbacks(suiviMaintienSos)
         sosComplet = false
+        debutMaintienSos = SystemClock.uptimeMillis()
         binding.progressSos.progress = 0
         binding.progressSos.visibility = View.VISIBLE
-        sosAnimator = ValueAnimator.ofInt(0, 100).apply {
-            duration = 3000L
-            interpolator = LinearInterpolator()
-            addUpdateListener { anim ->
-                val p = anim.animatedValue as Int
-                _binding?.progressSos?.progress = p
-                if (p >= 100) sosComplet = true
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    if (sosComplet && _binding != null) declencherEnvoiSos()
-                }
-            })
-            start()
-        }
+        binding.btnSos.postOnAnimation(suiviMaintienSos)
     }
 
     /** Relâché avant la fin : on annule, rien n'est envoyé. */
     private fun annulerMaintienSos() {
         if (sosComplet) return // déjà parti à 100 %
-        sosAnimator?.cancel()
-        sosAnimator = null
-        _binding?.progressSos?.apply { progress = 0; visibility = View.INVISIBLE }
+        debutMaintienSos = 0L
+        val b = _binding ?: return
+        b.btnSos.removeCallbacks(suiviMaintienSos)
+        b.progressSos.apply { progress = 0; visibility = View.INVISIBLE }
     }
 
     private fun declencherEnvoiSos() {
-        sosAnimator = null
+        debutMaintienSos = 0L
         binding.progressSos.visibility = View.INVISIBLE
         binding.progressSos.progress = 0
         binding.btnSos.isPressed = false
@@ -549,10 +576,16 @@ class AlerteFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        confirmationSos?.dismiss()
+        confirmationSos = null
         super.onDestroyView()
-        sosAnimator?.cancel()
-        sosAnimator = null
+        debutMaintienSos = 0L
+        binding.btnSos.removeCallbacks(suiviMaintienSos)
         locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
         _binding = null
+    }
+
+    private companion object {
+        const val DUREE_MAINTIEN_SOS_MS = 3_000L
     }
 }
