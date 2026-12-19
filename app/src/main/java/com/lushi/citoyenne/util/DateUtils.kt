@@ -13,10 +13,13 @@ object DateUtils {
      * Renvoie la chaîne d'entrée telle quelle si elle est illisible, "" si vide.
      */
     /** Instant présent au format ISO 8601 UTC (ex. 2026-10-25T14:03:07.120Z), compatible API 24. */
-    fun maintenantIso(): String =
+    fun maintenantIso(): String = isoDepuis(System.currentTimeMillis())
+
+    /** Instant [ms] (depuis 1970) au format ISO 8601 UTC, compatible API 24. */
+    fun isoDepuis(ms: Long): String =
         java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US)
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
-            .format(java.util.Date())
+            .format(java.util.Date(ms))
 
     fun formaterDateIso(iso: String?, cible: TimeZone = TimeZone.getDefault()): String {
         if (iso.isNullOrBlank()) return ""

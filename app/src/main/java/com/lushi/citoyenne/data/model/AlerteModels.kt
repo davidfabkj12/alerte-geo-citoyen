@@ -8,7 +8,11 @@ data class CreateAlerteRequest(
     // Clé du SOS, identique à chaque tentative : le serveur ne crée jamais l'alerte
     // deux fois (rejeu après une coupure). Heure du SOS sur le téléphone (ISO 8601).
     val cle_client: String? = null,
-    val declenchee_at: String? = null
+    val declenchee_at: String? = null,
+    // Qualité de la position : rayon d'incertitude en mètres et heure de la mesure
+    // (ISO 8601). Le secouriste est averti d'une position approximative ou ancienne.
+    val precision_m: Float? = null,
+    val position_at: String? = null
 )
 
 data class CreateAlerteResponse(

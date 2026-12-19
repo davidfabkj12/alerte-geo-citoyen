@@ -64,7 +64,9 @@ class EnvoiSosWorker(context: Context, params: WorkerParameters) : CoroutineWork
             typeIncident = sos.typeIncident,
             description = sos.description,
             cleClient = sos.cle,
-            declencheeAt = sos.declencheeAt
+            declencheeAt = sos.declencheeAt,
+            precisionM = sos.precisionM,
+            positionAt = sos.positionAt
         )) {
             is AuthResult.Success -> {
                 store.effacer()

@@ -25,7 +25,9 @@ class AlerteRepository(
         typeIncident: String,
         description: String? = null,
         cleClient: String? = null,
-        declencheeAt: String? = null
+        declencheeAt: String? = null,
+        precisionM: Float? = null,
+        positionAt: String? = null
     ): AuthResult<AlerteData> {
         return try {
             val token = tokenManager.getToken()
@@ -46,7 +48,9 @@ class AlerteRepository(
                     type_incident = typeIncident,
                     description = description,
                     cle_client = cleClient,
-                    declenchee_at = declencheeAt
+                    declenchee_at = declencheeAt,
+                    precision_m = precisionM,
+                    position_at = positionAt
                 )
             )
 
