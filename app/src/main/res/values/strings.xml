@@ -28,6 +28,13 @@
     <string name="label_gps_searching">Localisation en cours…</string>
     <string name="label_gps_ready">Position obtenue</string>
     <string name="label_gps_error">GPS indisponible</string>
+    <string name="loc_permission_refusee">Autorisez la localisation pour pouvoir envoyer un SOS</string>
+    <string name="loc_position_approximative">Les secours ont besoin de votre position précise pour vous trouver</string>
+    <string name="loc_desactivee">La localisation du téléphone est désactivée</string>
+    <string name="loc_action_autoriser">Autoriser la localisation</string>
+    <string name="loc_action_autoriser_precise">Autoriser la position précise</string>
+    <string name="loc_action_parametres">Ouvrir les paramètres de l\'application</string>
+    <string name="loc_action_activer">Activer la localisation</string>
 
     <!-- Types d'incidents -->
     <string name="incident_medical">Médical</string>

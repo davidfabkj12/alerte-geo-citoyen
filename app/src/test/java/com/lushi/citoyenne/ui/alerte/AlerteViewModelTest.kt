@@ -63,6 +63,15 @@ class AlerteViewModelTest {
     }
 
     @Test
+    fun `une nouvelle recherche n'efface pas une position obtenue`() {
+        vm.setGpsPosition(-11.6, 27.4)
+        vm.setGpsEtat(GpsState.Searching)
+        assertTrue(vm.gpsState.value is GpsState.Ready)
+        vm.setGpsEtat(GpsState.PermissionRefusee(approximative = false, definitive = true))
+        assertTrue(vm.gpsState.value is GpsState.PermissionRefusee)
+    }
+
+    @Test
     fun `setTypeIncident met a jour le type`() {
         vm.setTypeIncident("incendie")
         assertEquals("incendie", vm.typeIncident.value)

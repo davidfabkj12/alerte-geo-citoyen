@@ -34,6 +34,14 @@ sealed class AlerteUiState {
 sealed class GpsState {
     object Searching : GpsState()
     data class Ready(val latitude: Double, val longitude: Double) : GpsState()
+    /**
+     * Permission de position précise absente. [approximative] : seule la position
+     * approximative est accordée. [definitive] : Android n'affichera plus la demande,
+     * il faut passer par les paramètres de l'application.
+     */
+    data class PermissionRefusee(val approximative: Boolean, val definitive: Boolean) : GpsState()
+    /** Localisation désactivée dans les réglages du téléphone. */
+    object LocalisationCoupee : GpsState()
     object Unavailable : GpsState()
 }
 
@@ -139,6 +147,12 @@ class AlerteViewModel(
 
     fun setGpsUnavailable() {
         _gpsState.value = GpsState.Unavailable
+    }
+
+    /** Change l'état de position. Une position déjà obtenue n'est pas effacée par une nouvelle recherche. */
+    fun setGpsEtat(etat: GpsState) {
+        if (_gpsState.value is GpsState.Ready && etat is GpsState.Searching) return
+        _gpsState.value = etat
     }
 
     fun setTypeIncident(type: String) {

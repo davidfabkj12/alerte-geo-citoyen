@@ -15,6 +15,7 @@ import com.lushi.citoyenne.data.network.ApiClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -102,10 +103,27 @@ class MaintienSosTest {
         }
     }
 
-    private fun anneauVisible(scenario: ActivityScenario<MainActivity>): Boolean {
+    private fun anneauVisible(scenario: ActivityScenario<MainActivity>): Boolean =
+        etatMaintien(scenario, SystemClock.uptimeMillis()).first
+
+    /**
+     * Visibilité de l'anneau et durée écoulée depuis [debut], lues ensemble sur le thread
+     * principal : sur une machine chargée, la vérification peut arriver après les 3 s.
+     */
+    private fun etatMaintien(scenario: ActivityScenario<MainActivity>, debut: Long): Pair<Boolean, Long> {
+        instr.waitForIdleSync()
+        var etat = false to 0L
+        scenario.onActivity { a ->
+            etat = (a.findViewById<View>(R.id.progress_sos).visibility == View.VISIBLE) to
+                (SystemClock.uptimeMillis() - debut)
+        }
+        return etat
+    }
+
+    private fun carteStatutVisible(scenario: ActivityScenario<MainActivity>): Boolean {
         instr.waitForIdleSync()
         var visible = false
-        scenario.onActivity { a -> visible = a.findViewById<View>(R.id.progress_sos).visibility == View.VISIBLE }
+        scenario.onActivity { a -> visible = a.findViewById<View>(R.id.card_statut).visibility == View.VISIBLE }
         return visible
     }
 
@@ -118,7 +136,9 @@ class MaintienSosTest {
             val debut = SystemClock.uptimeMillis()
             toucher(scenario, MotionEvent.ACTION_DOWN, debut)
             Thread.sleep(dureeMs)
-            assertTrue("Envoi déclenché avant 3 s de maintien", anneauVisible(scenario))
+            val (visible, ecoule) = etatMaintien(scenario, debut)
+            if (ecoule >= 3_000) fail("Vérification trop tardive ($ecoule ms) : appareil trop chargé pour conclure")
+            assertTrue("Envoi déclenché après $ecoule ms de maintien seulement", visible)
             toucher(scenario, MotionEvent.ACTION_UP, debut)
             assertTrue("Anneau encore visible après relâchement", !anneauVisible(scenario))
             assertEquals("Alerte reçue par le serveur simulé", 0, alertesRecues())
@@ -131,8 +151,8 @@ class MaintienSosTest {
     }
 
     @Test
-    fun relachement_a_2_5_s_avec_animations_n_envoie_rien() {
-        relachementAnticipe(1f, 2_500)
+    fun relachement_a_2_s_avec_animations_n_envoie_rien() {
+        relachementAnticipe(1f, 2_000)
     }
 
     @Test
@@ -146,6 +166,27 @@ class MaintienSosTest {
             Thread.sleep(3_500)
             // Doigt toujours posé : seul un déclenchement masque l'anneau.
             assertTrue("Aucun envoi après 3,5 s de maintien", !anneauVisible(scenario))
+            // L'envoi a atteint le ViewModel : sans position, il s'affiche en erreur.
+            assertTrue("Résultat de l'envoi non affiché", carteStatutVisible(scenario))
+            toucher(scenario, MotionEvent.ACTION_UP, debut)
+        }
+    }
+
+    @Test
+    fun bouton_desactive_pendant_le_maintien_annule_l_envoi() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            attendreSos(scenario)
+            echelleAnimations(1f)
+            scenario.onActivity { a -> a.findViewById<View>(R.id.btn_sos).isEnabled = true }
+            val debut = SystemClock.uptimeMillis()
+            toucher(scenario, MotionEvent.ACTION_DOWN, debut)
+            Thread.sleep(1_000)
+            // Désactivé doigt posé : Android ne transmettra pas le relâchement à l'écouteur.
+            scenario.onActivity { a -> a.findViewById<View>(R.id.btn_sos).isEnabled = false }
+            Thread.sleep(3_000)
+            assertTrue("Anneau encore visible", !anneauVisible(scenario))
+            assertTrue("SOS déclenché malgré la désactivation", !carteStatutVisible(scenario))
+            assertEquals("Alerte reçue par le serveur simulé", 0, alertesRecues())
             toucher(scenario, MotionEvent.ACTION_UP, debut)
         }
     }

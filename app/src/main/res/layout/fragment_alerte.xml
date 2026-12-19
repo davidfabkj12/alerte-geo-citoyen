@@ -92,32 +92,49 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
+                    android:orientation="vertical"
                     android:padding="14dp">
 
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/map_pin"
-                        android:contentDescription="@string/gps"
-                        app:tint="@color/text_secondary" />
-
-                    <TextView
-                        android:id="@+id/tv_gps_status"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="@string/label_gps_searching"
-                        android:textSize="14sp"
-                        android:textColor="@color/text_secondary" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
 
-                    <ProgressBar
-                        android:id="@+id/progress_gps"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:indeterminateTint="@color/text_secondary" />
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:src="@drawable/map_pin"
+                            android:contentDescription="@string/gps"
+                            app:tint="@color/text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tv_gps_status"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/label_gps_searching"
+                            android:textSize="14sp"
+                            android:textColor="@color/text_secondary" />
+
+                        <ProgressBar
+                            android:id="@+id/progress_gps"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:indeterminateTint="@color/text_secondary" />
+
+                    </LinearLayout>
+
+                    <!-- Permission refusée ou localisation coupée : moyen d'y remédier. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_action_localisation"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:minHeight="48dp"
+                        android:visibility="gone" />
 
                 </LinearLayout>
 

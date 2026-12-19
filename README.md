@@ -88,11 +88,16 @@ par `verifier.sh` :
 
 - `LoginActivityTest` et `MainNavigationTest` vérifient l'écran de connexion, les onglets
   et la confirmation du SOS activé au lecteur d'écran (TalkBack). Le test annule toujours
-  la confirmation.
+  la confirmation. `LoginActivityTest` est ignoré si une session est ouverte sur
+  l'appareil, car l'écran de connexion passe alors directement à l'écran principal.
+- `LocalisationSosTest` coupe la localisation de l'appareil, vérifie que le SOS reste
+  inactif et que l'écran propose de l'activer, puis rétablit la localisation. Si le test
+  est interrompu : `adb shell cmd location set-location-enabled true`.
 - `MaintienSosTest` vérifie qu'un appui de moins de 3 s sur le SOS n'envoie rien, avec et
-  sans animations, et qu'un maintien de 3 s déclenche l'envoi. Il modifie le réglage
-  global `animator_duration_scale` de l'appareil, puis rétablit la valeur d'origine à la
-  fin. Si le test est interrompu, rétablissez-la vous-même avec
+  sans animations, qu'un maintien de 3 s déclenche l'envoi, et qu'un bouton désactivé
+  pendant le maintien annule l'envoi. Il modifie le réglage global
+  `animator_duration_scale` de l'appareil, puis rétablit la valeur d'origine à la fin.
+  Si le test est interrompu, rétablissez-la vous-même avec
   `adb shell settings delete global animator_duration_scale`.
 
 Le lanceur `ServeurSimuleRunner` démarre un serveur HTTP simulé (MockWebServer) dans
