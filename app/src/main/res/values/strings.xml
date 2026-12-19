@@ -19,12 +19,23 @@
 
     <!-- Alerte -->
     <string name="sos_label">Envoyer une alerte</string>
+    <string name="sos_confirmation_titre">Envoyer un SOS ?</string>
+    <string name="sos_confirmation_message">Votre position et les informations de l\'incident seront transmises aux secours.</string>
+    <string name="sos_confirmation_envoyer">Envoyer le SOS</string>
     <string name="sos_hint">Maintenez 3 secondes pour alerter les secours</string>
     <string name="label_type_incident">Type d\'incident</string>
     <string name="label_description">Description (optionnel)</string>
     <string name="label_gps_searching">Localisation en cours…</string>
     <string name="label_gps_ready">Position obtenue</string>
     <string name="label_gps_error">GPS indisponible</string>
+    <string name="loc_permission_refusee">Autorisez la localisation pour pouvoir envoyer un SOS</string>
+    <string name="loc_position_approximative">Position approximative : le SOS reste possible, les secours vous appelleront pour vous situer</string>
+    <string name="loc_sans_position_appeler">Sans position, appelez directement les secours :</string>
+    <string name="loc_desactivee">La localisation du téléphone est désactivée</string>
+    <string name="loc_action_autoriser">Autoriser la localisation</string>
+    <string name="loc_action_autoriser_precise">Autoriser la position précise</string>
+    <string name="loc_action_parametres">Ouvrir les paramètres de l\'application</string>
+    <string name="loc_action_activer">Activer la localisation</string>
 
     <!-- Types d'incidents -->
     <string name="incident_medical">Médical</string>
@@ -60,6 +71,10 @@
     <string name="sos_en_attente_reseau">Pas de réseau : votre alerte est enregistrée sur le téléphone et partira automatiquement dès le retour du réseau.</string>
     <string name="sos_envoye_titre">Votre alerte a été envoyée</string>
     <string name="sos_envoye_texte">Le réseau est revenu : votre alerte a bien été reçue et transmise aux secouristes.</string>
+    <string name="titre_alerte_en_cours">Alerte en cours</string>
+    <string name="titre_alerte_terminee">Alerte terminée</string>
+    <string name="titre_alerte_non_envoyee">Alerte non envoyée</string>
+    <string name="sos_differe_refuse">Votre alerte n\'a pas pu être envoyée. %1$s</string>
     <string name="sos_echec_titre">Votre alerte n\'a pas pu être envoyée</string>
     <string name="escalade_message">Aucun secouriste n\'est disponible près de vous pour l\'instant. Votre alerte reste active : elle sera transmise dès qu\'un secouriste se libère.</string>
     <string name="escalade_appeler">Vous pouvez aussi appeler directement :</string>

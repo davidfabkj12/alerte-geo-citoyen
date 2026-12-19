@@ -41,6 +41,10 @@ class AlerteViewModelTest {
         override fun sauver(sos: SosEnAttente) { this.sos = sos }
         override fun lire() = sos
         override fun effacer() { sos = null }
+        var refus: String? = null
+        override fun noterRefus(message: String) { refus = message }
+        override fun lireRefus() = refus
+        override fun effacerRefus() { refus = null }
     }
 
     @Before
@@ -63,6 +67,15 @@ class AlerteViewModelTest {
     }
 
     @Test
+    fun `une nouvelle recherche n'efface pas une position obtenue`() {
+        vm.setGpsPosition(-11.6, 27.4)
+        vm.setGpsEtat(GpsState.Searching)
+        assertTrue(vm.gpsState.value is GpsState.Ready)
+        vm.setGpsEtat(GpsState.PermissionRefusee(definitive = true))
+        assertTrue(vm.gpsState.value is GpsState.PermissionRefusee)
+    }
+
+    @Test
     fun `setTypeIncident met a jour le type`() {
         vm.setTypeIncident("incendie")
         assertEquals("incendie", vm.typeIncident.value)
@@ -75,12 +88,12 @@ class AlerteViewModelTest {
         // gpsState par défaut = Searching
         vm.envoyerAlerte(null)
         assertTrue(vm.uiState.value is AlerteUiState.Error)
-        coVerify(exactly = 0) { repo.creerAlerte(any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun `envoyerAlerte avec GPS pret et succes passe en Success`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData())
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -91,7 +104,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoyerAlerte en erreur repo passe en Error`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Vous avez déjà une alerte en cours.")
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -100,6 +113,35 @@ class AlerteViewModelTest {
         val s = vm.uiState.value
         assertTrue(s is AlerteUiState.Error)
         assertEquals("Vous avez déjà une alerte en cours.", (s as AlerteUiState.Error).message)
+    }
+
+    @Test
+    fun `envoyerAlerte transmet la precision et l'heure de la position, et les memorise`() {
+        val precision = mutableListOf<Float?>()
+        val heure = mutableListOf<String?>()
+        coEvery {
+            repo.creerAlerte(any(), any(), any(), any(), any(), any(), captureNullable(precision), captureNullable(heure))
+        } returns AuthResult.Error("pas de réseau", reseau = true)
+        // 19/12/2026 17:52:00 UTC
+        vm.setGpsPosition(-11.6, 27.4, precisionM = 1200f, mesureeA = 1_797_702_720_000L, approximative = true)
+
+        vm.envoyerAlerte(null)
+
+        assertEquals(listOf<Float?>(1200f), precision)
+        assertEquals(listOf<String?>("2026-12-19T17:52:00.000Z"), heure)
+        assertEquals(1200f, store.sos?.precisionM)
+        assertEquals("2026-12-19T17:52:00.000Z", store.sos?.positionAt)
+    }
+
+    @Test
+    fun `une position approximative permet d'envoyer le SOS`() {
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
+            AuthResult.Success(alerteData())
+        vm.setGpsPosition(-11.6, 27.4, precisionM = 2000f, approximative = true)
+
+        vm.envoyerAlerte(null)
+
+        assertTrue(vm.uiState.value is AlerteUiState.Success)
     }
 
     // --- Annulation ---
@@ -113,7 +155,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `annuler une alerte envoyee appelle le repo et passe en Annulee`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData(id = "a1"))
         coEvery { repo.annulerAlerte("a1") } returns AuthResult.Success(Unit)
         vm.setGpsPosition(-11.6, 27.4)
@@ -168,7 +210,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoi sans reseau - SOS memorise, envoi differe programme, etat EnAttenteReseau`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Serveur injoignable. Vérifiez votre connexion.", reseau = true)
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -183,7 +225,7 @@ class AlerteViewModelTest {
     @Test
     fun `la cle envoyee au serveur est celle du SOS memorise`() {
         val cle = slot<String>()
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), capture(cle), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), capture(cle), any(), any(), any()) } returns
             AuthResult.Error("hors ligne", reseau = true)
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -194,7 +236,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `envoi reussi - SOS efface, pas d'envoi differe`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Success(alerteData())
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -206,7 +248,7 @@ class AlerteViewModelTest {
 
     @Test
     fun `refus du serveur - SOS efface, erreur affichee, pas de nouvel essai`() {
-        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any()) } returns
+        coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
             AuthResult.Error("Vous avez déjà une alerte en cours.")
         vm.setGpsPosition(-11.6, 27.4)
 
@@ -252,5 +294,76 @@ class AlerteViewModelTest {
         vm.surFinEnvoiDiffere()
 
         assertEquals("a7", (vm.uiState.value as AlerteUiState.Active).alerte.id)
+    }
+
+    @Test
+    fun `envoi differe refuse - le motif s'affiche meme sans notification`() {
+        // Défaut corrigé : l'écran revenait à l'état initial sans rien dire au citoyen.
+        store.sos = sosMemorise
+        vm.restaurerAlerteActive()
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(emptyList())
+
+        store.sos = null // le worker a effacé le SOS…
+        store.noterRefus("Trop d'alertes envoyées en peu de temps.") // …et noté le refus
+        vm.surFinEnvoiDiffere()
+
+        assertEquals(
+            AlerteUiState.RefusEnvoiDiffere("Trop d'alertes envoyées en peu de temps."),
+            vm.uiState.value
+        )
+        assertNull(store.refus) // montré une seule fois
+    }
+
+    @Test
+    fun `refus survenu application fermee - affiche a la reouverture, meme hors ligne`() {
+        store.noterRefus("Session expirée")
+        coEvery { repo.mesAlertes() } returns AuthResult.Error("Pas de réseau", reseau = true)
+
+        vm.restaurerAlerteActive()
+
+        assertEquals(AlerteUiState.RefusEnvoiDiffere("Session expirée"), vm.uiState.value)
+    }
+
+    @Test
+    fun `refus mais une alerte est deja active - l'alerte active passe avant`() {
+        store.noterRefus("Une alerte est déjà en cours")
+        val active = AlerteHistorique("a9", "medical", "en_cours", -11.6, 27.4, null, null, null)
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(active))
+
+        vm.restaurerAlerteActive()
+
+        assertEquals("a9", (vm.uiState.value as AlerteUiState.Active).alerte.id)
+        assertNull(store.refus)
+    }
+
+    @Test
+    fun `sans refus note - l'ecran reste a l'etat initial`() {
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(emptyList())
+
+        vm.restaurerAlerteActive()
+
+        assertEquals(AlerteUiState.Idle, vm.uiState.value)
+    }
+
+    @Test
+    fun `la reconnexion retrouve la prise en charge puis la cloture du meme SOS`() {
+        val a = AlerteHistorique("a1", "medical", "en_attente", -11.6, 27.4, null, null)
+        coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(a))
+        vm.restaurerAlerteActive()
+        for (statut in listOf("en_cours", "cloture")) {
+            val maj = a.copy(statut = statut)
+            coEvery { repo.mesAlertes() } returns AuthResult.Success(listOf(a.copy(id = "autre"), maj))
+            vm.actualiserApresConnexion()
+            assertEquals(maj, (vm.uiState.value as AlerteUiState.Active).alerte)
+        }
+    }
+
+    @Test
+    fun `la reconnexion laisse WorkManager terminer le SOS en attente`() {
+        store.sos = SosEnAttente("cle", "medical", -11.6, 27.4, null, "2026-12-19T12:00:00Z")
+        vm.restaurerAlerteActive()
+        vm.actualiserApresConnexion()
+        assertEquals(AlerteUiState.EnAttenteReseau, vm.uiState.value)
+        coVerify(exactly = 0) { repo.mesAlertes() }
     }
 }

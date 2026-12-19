@@ -64,7 +64,9 @@ class EnvoiSosWorker(context: Context, params: WorkerParameters) : CoroutineWork
             typeIncident = sos.typeIncident,
             description = sos.description,
             cleClient = sos.cle,
-            declencheeAt = sos.declencheeAt
+            declencheeAt = sos.declencheeAt,
+            precisionM = sos.precisionM,
+            positionAt = sos.positionAt
         )) {
             is AuthResult.Success -> {
                 store.effacer()
@@ -77,6 +79,7 @@ class EnvoiSosWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 // Refus du serveur (session expirée, autre alerte déjà active…) :
                 // inutile de réessayer, on prévient le citoyen.
                 store.effacer()
+                store.noterRefus(r.message)
                 NotificationHelper.notifierSosEchec(applicationContext, r.message)
                 Result.failure()
             }

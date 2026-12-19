@@ -1,25 +1,29 @@
 package com.lushi.citoyenne.ui.alerte
 
 import android.Manifest
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.location.Location
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.LinearInterpolator
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.work.WorkManager
@@ -53,11 +57,42 @@ class AlerteFragment : Fragment() {
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private var locationCallback: LocationCallback? = null
+    // Niveau de permission du suivi en cours : passé de l'approximatif au précis, il
+    // faut se réabonner pour recevoir des positions précises.
+    private var suiviPrecis: Boolean? = null
     private var telSecouriste: String? = null
 
-    // Maintien prolongé du bouton SOS (anti-déclenchement accidentel).
-    private var sosAnimator: ValueAnimator? = null
+    // Maintien prolongé du bouton SOS (anti-déclenchement accidentel). Minuté sur
+    // l'horloge et non sur une animation : quand l'utilisateur désactive les animations,
+    // un animateur se termine aussitôt et l'envoi partirait au premier contact.
+    private var debutMaintienSos = 0L // 0 : aucun maintien en cours
     private var sosComplet = false
+    // Ce que l'état de l'alerte permet (faux pendant un envoi, par exemple). Combiné à la
+    // position par majBoutonSos : aucun observateur n'écrit directement l'état du bouton.
+    private var sosAutoriseParAlerte = true
+    // La demande système n'est faite d'office qu'une fois par écran, ensuite sur action.
+    private var permissionDemandee = false
+    private val suiviMaintienSos = object : Runnable {
+        override fun run() {
+            val b = _binding ?: return
+            if (debutMaintienSos == 0L) return
+            // Bouton désactivé pendant le maintien (position perdue, envoi en cours…) :
+            // Android ne transmettra plus le relâchement, il faut donc abandonner ici.
+            if (!b.btnSos.isEnabled) {
+                annulerMaintienSos()
+                return
+            }
+            val ecoule = SystemClock.uptimeMillis() - debutMaintienSos
+            b.progressSos.progress = (ecoule * 100 / DUREE_MAINTIEN_SOS_MS).toInt().coerceAtMost(100)
+            if (ecoule >= DUREE_MAINTIEN_SOS_MS) {
+                debutMaintienSos = 0L
+                sosComplet = true
+                declencherEnvoiSos()
+            } else {
+                b.btnSos.postOnAnimation(this)
+            }
+        }
+    }
 
     // --- Garde-fou « anti-retour » du statut affiché ---
     // L'écran reçoit le statut de deux sources concurrentes : les notifications MQTT
@@ -81,6 +116,11 @@ class AlerteFragment : Fragment() {
         val rangActuel = statutCourant?.let { rangStatut[it] } ?: -1
         if (rangNouveau < rangActuel) return
         statutCourant = statut
+        sosAutoriseParAlerte = nouveauSosPermis(statut)
+        majBoutonSos()
+        binding.tvTitreStatut.setText(
+            if (sosAutoriseParAlerte) R.string.titre_alerte_terminee else R.string.titre_alerte_en_cours
+        )
         afficherStatutTempsReel(statut)
         telephone?.let { telSecouriste = it }
         majBoutonAppel(statut)
@@ -99,13 +139,7 @@ class AlerteFragment : Fragment() {
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
-            startLocationUpdates()
-        } else {
-            viewModel.setGpsUnavailable()
-        }
-    }
+    ) { _ -> verifierLocalisation() }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -129,18 +163,19 @@ class AlerteFragment : Fragment() {
 
         setupObservers()
         setupListeners()
-        requestLocationPermission()
 
         // Sélection par défaut -médical
         binding.toggleType.check(R.id.btn_medical)
-
-        // Réafficher une éventuelle alerte encore active (app relancée / onglet recréé).
-        viewModel.restaurerAlerteActive()
     }
 
     private fun setupObservers() {
         // État de la connexion temps réel (indicateur d'en-tête).
+        var premierEtat = true
         MqttManager.connecte.observe(viewLifecycleOwner) { connecte ->
+            // La première valeur arrive aussi hors ligne. Restaurer alors le SOS local.
+            if (connecte) viewModel.actualiserApresConnexion()
+            else if (premierEtat) viewModel.restaurerAlerteActive()
+            premierEtat = false
             val couleur = if (connecte) R.color.mqtt_connected else R.color.mqtt_disconnected
             val libelle = if (connecte) R.string.mqtt_connected else R.string.mqtt_disconnected
             binding.mqttIndicator.backgroundTintList =
@@ -159,7 +194,10 @@ class AlerteFragment : Fragment() {
             }
         }
 
-        viewModel.numerosUrgence.observe(viewLifecycleOwner) { afficherNumerosUrgence(it) }
+        viewModel.numerosUrgence.observe(viewLifecycleOwner) {
+            afficherNumerosUrgence(it)
+            majUrgenceLocalisation()
+        }
 
         // Envoi différé du SOS (pas de réseau au moment du SOS) : dès qu'il aboutit
         // ou est refusé, on relit l'état réel de l'alerte.
@@ -170,39 +208,35 @@ class AlerteFragment : Fragment() {
             }
 
         viewModel.gpsState.observe(viewLifecycleOwner) { state ->
-            when (state) {
-                is GpsState.Searching -> {
-                    binding.tvGpsStatus.text = getString(R.string.label_gps_searching)
-                    binding.progressGps.visibility = View.VISIBLE
-                    binding.btnSos.isEnabled = false
-                    binding.btnSos.alpha = 0.5f
-                }
-                is GpsState.Ready -> {
-                    // En prod : message simple. En debug : coordonnées brutes pour le dev.
-                    binding.tvGpsStatus.text = if (BuildConfig.DEBUG) {
-                        getString(R.string.label_gps_ready) +
-                                " (${String.format("%.4f", state.latitude)}, " +
-                                "${String.format("%.4f", state.longitude)})"
-                    } else {
-                        getString(R.string.label_gps_ready)
-                    }
-                    binding.progressGps.visibility = View.GONE
-                    binding.btnSos.isEnabled = true
-                    binding.btnSos.alpha = 1.0f
-                }
-                is GpsState.Unavailable -> {
-                    binding.tvGpsStatus.text = getString(R.string.error_gps)
-                    binding.progressGps.visibility = View.GONE
-                    binding.btnSos.isEnabled = false
-                    binding.btnSos.alpha = 0.5f
-                }
+            val presentation = presentationLocalisation(state)
+            // En prod : message simple. En debug : coordonnées brutes pour le dev.
+            binding.tvGpsStatus.text = if (state is GpsState.Ready && BuildConfig.DEBUG) {
+                getString(presentation.message) +
+                        " (${String.format("%.4f", state.latitude)}, " +
+                        "${String.format("%.4f", state.longitude)})"
+            } else {
+                getString(presentation.message)
             }
+            binding.progressGps.visibility = if (state is GpsState.Searching) View.VISIBLE else View.GONE
+            val action = presentation.action
+            binding.btnActionLocalisation.visibility = if (action != null) View.VISIBLE else View.GONE
+            if (action != null) {
+                binding.btnActionLocalisation.text = getString(action.libelle)
+                binding.btnActionLocalisation.setOnClickListener { agirSurLocalisation(action) }
+            }
+            if (presentation.numerosUrgence) viewModel.chargerNumerosUrgence()
+            majUrgenceLocalisation()
+            majBoutonSos()
         }
 
         viewModel.uiState.observe(viewLifecycleOwner) { state ->
+            val statutVisible = binding.cardStatut.visibility == View.VISIBLE
+            // Titre et bouton par défaut ; un échec d'envoi les remplace.
+            binding.tvTitreStatut.setText(R.string.titre_alerte_en_cours)
+            binding.btnAnnuler.setText(R.string.annuler_l_alerte)
             when (state) {
                 is AlerteUiState.Idle -> {
-                    binding.btnSos.isEnabled = true
+                    sosAutoriseParAlerte = true
                     binding.cardStatut.visibility = View.GONE
                     afficherEscalade(false)
                     binding.btnSmsSecours.visibility = View.GONE
@@ -211,11 +245,9 @@ class AlerteFragment : Fragment() {
                     statutCourant = null
                 }
                 is AlerteUiState.Loading -> {
-                    binding.btnSos.isEnabled = false
-                    binding.btnSos.alpha = 0.7f
+                    sosAutoriseParAlerte = false
                 }
                 is AlerteUiState.Success -> {
-                    binding.btnSos.alpha = 1.0f
                     binding.cardStatut.visibility = View.VISIBLE
                     binding.btnAnnuler.isEnabled = true
                     // `Success` est une valeur « collante » : elle est re-livrée à chaque
@@ -241,8 +273,8 @@ class AlerteFragment : Fragment() {
                     // Alerte active retrouvée au lancement (ou retour d'onglet) : réafficher
                     // selon son statut réel. Cette réponse mes-alertes peut être en retard
                     // sur la réalité ; le garde-fou empêche tout retour en arrière.
-                    binding.btnSos.isEnabled = true
-                    binding.btnSos.alpha = 1.0f
+                    // Le bouton SOS suit le statut (voir appliquerStatut).
+                    sosAutoriseParAlerte = nouveauSosPermis(statutCourant ?: state.alerte.statut)
                     binding.btnAnnuler.isEnabled = true
                     val a = state.alerte
                     // Restauration = simple amorçage : le garde-fou empêche d'écraser un
@@ -253,7 +285,9 @@ class AlerteFragment : Fragment() {
                     // Si toujours prise en charge : reprendre le suivi du secouriste (carte +
                     // bouton appel) via MQTT, à partir des infos renvoyées par mes-alertes.
                     val sec = a.secouriste
-                    if (sec != null && statutCourant in setOf("en_cours", "en_route", "sur_place")) {
+                    val terminee = a.statut == "cloture" || a.statut == "annulee"
+                    val priseEnCharge = sec != null && a.statut in setOf("en_cours", "en_route", "sur_place")
+                    if (statutCourant == a.statut && (terminee || priseEnCharge)) {
                         MqttManager.restaurerSuivi(
                             NotificationCitoyen(
                                 alerte_id = a.id,
@@ -267,8 +301,7 @@ class AlerteFragment : Fragment() {
                 is AlerteUiState.EnAttenteReseau -> {
                     // Une seule alerte à la fois : pas de nouveau SOS tant que celle-ci
                     // n'est pas partie (ou annulée).
-                    binding.btnSos.isEnabled = false
-                    binding.btnSos.alpha = 0.5f
+                    sosAutoriseParAlerte = false
                     binding.cardStatut.visibility = View.VISIBLE
                     binding.tvAlerteStatut.text = getString(R.string.sos_en_attente_reseau)
                     binding.tvAlerteStatut.setTextColor(
@@ -293,22 +326,20 @@ class AlerteFragment : Fragment() {
                     binding.cardStatut.visibility = View.GONE
                     afficherEscalade(false)
                     binding.btnAnnuler.isEnabled = true
-                    binding.btnSos.isEnabled = true
-                    binding.btnSos.alpha = 1.0f
+                    sosAutoriseParAlerte = true
                     Toast.makeText(requireContext(), "Alerte annulée", Toast.LENGTH_SHORT).show()
                     viewModel.reset()
                 }
-                is AlerteUiState.Error -> {
-                    binding.btnSos.isEnabled = true
-                    binding.btnSos.alpha = 1.0f
-                    binding.btnAnnuler.isEnabled = true
-                    binding.tvAlerteStatut.text = state.message
-                    binding.cardStatut.visibility = View.VISIBLE
-                    // Envoi impossible (souvent : pas de données) : proposer le SMS si un
-                    // numéro de secours est configuré et qu'on a une position à transmettre.
-                    val smsPossible = BuildConfig.SMS_SECOURS.isNotBlank() &&
-                        viewModel.gpsState.value is GpsState.Ready
-                    binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
+                is AlerteUiState.Error -> afficherEchecEnvoi(state.message)
+                is AlerteUiState.RefusEnvoiDiffere ->
+                    afficherEchecEnvoi(getString(R.string.sos_differe_refuse, state.message))
+            }
+            majBoutonSos()
+            // Avec une grande police, le résultat du SOS peut apparaître hors écran.
+            val carte = binding.cardStatut
+            if (!statutVisible && carte.visibility == View.VISIBLE) {
+                carte.doOnPreDraw {
+                    carte.requestRectangleOnScreen(Rect(0, 0, carte.width, carte.height), true)
                 }
             }
         }
@@ -349,7 +380,8 @@ class AlerteFragment : Fragment() {
         }
     }
 
-    @SuppressLint("ClickableViewAccessibility")
+    private var confirmationSos: AlertDialog? = null
+
     private fun setupListeners() {
         binding.toggleType.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -366,6 +398,19 @@ class AlerteFragment : Fragment() {
 
         // Déclenchement par MAINTIEN PROLONGÉ (3 s) : un simple tap ne fait rien, pour
         // éviter les envois accidentels (poche, enfant qui joue…). Un anneau se remplit.
+        // TalkBack et le clavier envoient un clic sans maintien tactile.
+        binding.btnSos.setOnClickListener {
+            if (confirmationSos?.isShowing == true || debutMaintienSos != 0L) return@setOnClickListener
+            confirmationSos = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.sos_confirmation_titre)
+                .setMessage(R.string.sos_confirmation_message)
+                .setNegativeButton(R.string.annuler, null)
+                .setPositiveButton(R.string.sos_confirmation_envoyer) { _, _ ->
+                    if (_binding?.btnSos?.isEnabled == true && isResumed) declencherEnvoiSos()
+                }
+                .setOnDismissListener { confirmationSos = null }
+                .show()
+        }
         binding.btnSos.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { v.isPressed = true; demarrerMaintienSos(); true }
@@ -399,8 +444,13 @@ class AlerteFragment : Fragment() {
     /** Un bouton d'appel par numéro configuré côté serveur (aucun numéro n'est codé en dur). */
     private fun afficherNumerosUrgence(numeros: List<NumeroUrgence>) {
         val b = _binding ?: return
-        b.layoutNumerosUrgence.removeAllViews()
         b.tvEscaladeAppeler.visibility = if (numeros.isEmpty()) View.GONE else View.VISIBLE
+        remplirNumeros(b.layoutNumerosUrgence, numeros)
+        remplirNumeros(b.layoutNumerosLocalisation, numeros)
+    }
+
+    private fun remplirNumeros(conteneur: LinearLayout, numeros: List<NumeroUrgence>) {
+        conteneur.removeAllViews()
         for (n in numeros) {
             val bouton = MaterialButton(
                 requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle
@@ -408,8 +458,17 @@ class AlerteFragment : Fragment() {
                 text = "${n.libelle} : ${n.numero}"
                 setOnClickListener { requireContext().appeler(n.numero) }
             }
-            b.layoutNumerosUrgence.addView(bouton)
+            conteneur.addView(bouton)
         }
+    }
+
+    /** Numéros d'urgence dans la carte de position, quand aucune position n'est possible. */
+    private fun majUrgenceLocalisation() {
+        val b = _binding ?: return
+        val etat = viewModel.gpsState.value ?: return
+        val visible = presentationLocalisation(etat).numerosUrgence &&
+            !viewModel.numerosUrgence.value.isNullOrEmpty()
+        b.groupeUrgenceLocalisation.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     // ── Repli SMS quand l'envoi par Internet échoue ─────────────────────────────
@@ -442,37 +501,44 @@ class AlerteFragment : Fragment() {
 
     /** Démarre le remplissage de l'anneau ; au bout de 3 s, envoie l'alerte. */
     private fun demarrerMaintienSos() {
-        sosAnimator?.cancel()
+        binding.btnSos.removeCallbacks(suiviMaintienSos)
         sosComplet = false
+        debutMaintienSos = SystemClock.uptimeMillis()
         binding.progressSos.progress = 0
         binding.progressSos.visibility = View.VISIBLE
-        sosAnimator = ValueAnimator.ofInt(0, 100).apply {
-            duration = 3000L
-            interpolator = LinearInterpolator()
-            addUpdateListener { anim ->
-                val p = anim.animatedValue as Int
-                _binding?.progressSos?.progress = p
-                if (p >= 100) sosComplet = true
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    if (sosComplet && _binding != null) declencherEnvoiSos()
-                }
-            })
-            start()
-        }
+        binding.btnSos.postOnAnimation(suiviMaintienSos)
     }
 
     /** Relâché avant la fin : on annule, rien n'est envoyé. */
     private fun annulerMaintienSos() {
         if (sosComplet) return // déjà parti à 100 %
-        sosAnimator?.cancel()
-        sosAnimator = null
-        _binding?.progressSos?.apply { progress = 0; visibility = View.INVISIBLE }
+        debutMaintienSos = 0L
+        val b = _binding ?: return
+        b.btnSos.removeCallbacks(suiviMaintienSos)
+        b.progressSos.apply { progress = 0; visibility = View.INVISIBLE }
+    }
+
+    /** Envoi impossible ou refusé : message, et SOS de nouveau possible. */
+    private fun afficherEchecEnvoi(message: String) {
+        sosAutoriseParAlerte = true
+        // Aucune alerte n'est partie : le titre le dit, et le bouton ne fait que fermer.
+        binding.tvTitreStatut.setText(R.string.titre_alerte_non_envoyee)
+        binding.btnAnnuler.setText(R.string.fermer)
+        binding.btnAnnuler.visibility = View.VISIBLE
+        binding.btnAnnuler.isEnabled = true
+        binding.tvAlerteStatut.text = message
+        // Couleur du texte courant : celle de l'état précédent (orange) manquait de contraste.
+        binding.tvAlerteStatut.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary))
+        binding.cardStatut.visibility = View.VISIBLE
+        // Envoi impossible (souvent : pas de données) : proposer le SMS si un
+        // numéro de secours est configuré et qu'on a une position à transmettre.
+        val smsPossible = BuildConfig.SMS_SECOURS.isNotBlank() &&
+            viewModel.gpsState.value is GpsState.Ready
+        binding.btnSmsSecours.visibility = if (smsPossible) View.VISIBLE else View.GONE
     }
 
     private fun declencherEnvoiSos() {
-        sosAnimator = null
+        debutMaintienSos = 0L
         binding.progressSos.visibility = View.INVISIBLE
         binding.progressSos.progress = 0
         binding.btnSos.isPressed = false
@@ -494,26 +560,103 @@ class AlerteFragment : Fragment() {
         }
     }
 
-    private fun requestLocationPermission() {
+    /** Seul point d'écriture de l'état du bouton SOS (position et alerte combinées). */
+    private fun majBoutonSos() {
+        val b = _binding ?: return
+        val actif = sosActivable(viewModel.gpsState.value, sosAutoriseParAlerte)
+        b.btnSos.isEnabled = actif
+        b.btnSos.alpha = if (actif) 1.0f else 0.5f
+        // La consigne « Maintenez 3 secondes » n'a de sens que si le SOS est actif.
+        b.tvSosHint.visibility = if (actif) View.VISIBLE else View.GONE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Relu à chaque retour sur l'écran, notamment depuis les paramètres du téléphone.
+        verifierLocalisation()
+    }
+
+    private fun permis(permission: String) =
+        ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Relit la permission et le réglage de localisation, puis démarre le suivi si possible.
+     * La demande système n'est lancée d'office qu'une fois : relancée à chaque onResume,
+     * elle boucherait l'écran (sa fermeture déclenche elle-même un onResume).
+     */
+    private fun verifierLocalisation() {
+        if (_binding == null) return
+        val precise = permis(Manifest.permission.ACCESS_FINE_LOCATION)
+        // Position approximative seule : le SOS reste possible (mieux qu'aucune alerte),
+        // la précision envoyée avertit le secouriste qu'il doit appeler la victime.
+        val approximative = permis(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val gestionnaire = requireContext().getSystemService(LocationManager::class.java)
         when {
-            ContextCompat.checkSelfPermission(
-                requireContext(),
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED -> {
-                startLocationUpdates()
+            !precise && !permissionDemandee -> demanderPermission()
+            !precise && !approximative -> viewModel.setGpsEtat(
+                GpsState.PermissionRefusee(
+                    // Après un refus, Android ne montre plus la demande si l'utilisateur a
+                    // choisi de ne plus être sollicité : il faut alors ouvrir les paramètres.
+                    definitive = !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
+                )
+            )
+            gestionnaire == null || !LocationManagerCompat.isLocationEnabled(gestionnaire) -> {
+                // Une position déjà obtenue reste utilisable pour un SOS.
+                if (viewModel.gpsState.value !is GpsState.Ready) viewModel.setGpsEtat(GpsState.LocalisationCoupee)
             }
             else -> {
-                requestPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    )
-                )
+                viewModel.setGpsEtat(GpsState.Searching)
+                startLocationUpdates()
             }
         }
     }
 
+    private fun demanderPermission() {
+        permissionDemandee = true
+        requestPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
+
+    private fun agirSurLocalisation(action: ActionLocalisation) {
+        when (action) {
+            ActionLocalisation.AUTORISER -> demanderPermission()
+            // Android ne repropose plus la position précise après des refus répétés :
+            // seuls les paramètres de l'application permettent alors de l'accorder.
+            ActionLocalisation.AUTORISER_PRECISE ->
+                if (permissionDemandee && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                    agirSurLocalisation(ActionLocalisation.OUVRIR_PARAMETRES_APPLI)
+                } else {
+                    demanderPermission()
+                }
+            ActionLocalisation.OUVRIR_PARAMETRES_APPLI -> ouvrirReglage(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(Uri.fromParts("package", requireContext().packageName, null))
+            )
+            ActionLocalisation.OUVRIR_PARAMETRES_LOCALISATION ->
+                ouvrirReglage(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        }
+    }
+
+    private fun ouvrirReglage(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
     private fun startLocationUpdates() {
+        val precis = permis(Manifest.permission.ACCESS_FINE_LOCATION)
+        locationCallback?.let {
+            if (suiviPrecis == precis) return // déjà abonné : le flux reprend seul
+            fusedLocationClient.removeLocationUpdates(it)
+            locationCallback = null
+        }
+        suiviPrecis = precis
         val locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY, 10000L
         ).setMinUpdateIntervalMillis(5000L).build()
@@ -521,7 +664,7 @@ class AlerteFragment : Fragment() {
         locationCallback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 val location: Location = result.lastLocation ?: return
-                viewModel.setGpsPosition(location.latitude, location.longitude)
+                publierPosition(location, precis)
             }
         }
 
@@ -531,7 +674,7 @@ class AlerteFragment : Fragment() {
             // Le flux régulier la remplace dès qu'un point plus récent arrive.
             fusedLocationClient.lastLocation.addOnSuccessListener { derniere ->
                 if (derniere != null && viewModel.gpsState.value is GpsState.Searching) {
-                    viewModel.setGpsPosition(derniere.latitude, derniere.longitude)
+                    publierPosition(derniere, precis)
                 }
             }
             fusedLocationClient.requestLocationUpdates(
@@ -540,15 +683,35 @@ class AlerteFragment : Fragment() {
                 requireActivity().mainLooper
             )
         } catch (e: SecurityException) {
+            locationCallback = null
             viewModel.setGpsUnavailable()
         }
     }
 
+    /** Position transmise avec sa précision et l'heure de sa mesure (dernière position connue : parfois ancienne). */
+    private fun publierPosition(location: Location, precis: Boolean) {
+        viewModel.setGpsPosition(
+            location.latitude,
+            location.longitude,
+            precisionM = if (location.hasAccuracy()) location.accuracy else null,
+            mesureeA = location.time.takeIf { it > 0 },
+            approximative = !precis
+        )
+    }
+
     override fun onDestroyView() {
+        confirmationSos?.dismiss()
+        confirmationSos = null
         super.onDestroyView()
-        sosAnimator?.cancel()
-        sosAnimator = null
+        debutMaintienSos = 0L
+        binding.btnSos.removeCallbacks(suiviMaintienSos)
         locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
+        locationCallback = null // la prochaine vue se réabonnera (voir startLocationUpdates)
+        suiviPrecis = null
         _binding = null
+    }
+
+    private companion object {
+        const val DUREE_MAINTIEN_SOS_MS = 3_000L
     }
 }

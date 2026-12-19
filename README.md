@@ -74,6 +74,43 @@ Lance les tests unitaires et construit l'APK de debug, comme la CI. Avec
 `git config core.hooksPath .githooks`, le script tourne automatiquement avant chaque
 `git push`.
 
+### Tests instrumentés
+
+Ils tournent sur un émulateur ou un téléphone branché, sans serveur, et ne sont pas lancés
+par `verifier.sh` :
+
+```bash
+./gradlew connectedDebugAndroidTest
+# Une seule classe :
+./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.lushi.citoyenne.MaintienSosTest
+```
+
+- `LoginActivityTest` et `MainNavigationTest` vérifient l'écran de connexion, les onglets
+  et la confirmation du SOS activé au lecteur d'écran (TalkBack). Le test annule toujours
+  la confirmation. `LoginActivityTest` est ignoré si une session est ouverte sur
+  l'appareil, car l'écran de connexion passe alors directement à l'écran principal.
+- `LocalisationSosTest` coupe la localisation de l'appareil, vérifie que le SOS reste
+  inactif et que l'écran propose de l'activer, puis rétablit la localisation. Si le test
+  est interrompu : `adb shell cmd location set-location-enabled true`.
+- `MaintienSosTest` vérifie qu'un appui de moins de 3 s sur le SOS n'envoie rien, avec et
+  sans animations, qu'un maintien de 3 s déclenche l'envoi, et qu'un bouton désactivé
+  pendant le maintien annule l'envoi. Il modifie le réglage global
+  `animator_duration_scale` de l'appareil, puis rétablit la valeur d'origine à la fin.
+  Si le test est interrompu, rétablissez-la vous-même avec
+  `adb shell settings delete global animator_duration_scale`.
+
+Le lanceur `ServeurSimuleRunner` démarre un serveur HTTP simulé (MockWebServer) dans
+l'appareil avant le premier test, et l'application lui adresse toutes ses requêtes. Aucun
+test ne joint donc le serveur de `local.properties`, même si l'appareil garde une session
+ouverte et connaît sa position. Le serveur simulé répond 503 à tout : un SOS déclenché
+par un test s'affiche en erreur et n'est pas renvoyé plus tard. Cette redirection n'existe
+qu'en debug. MQTT n'est pas simulé : si l'appareil garde une session ouverte,
+l'application peut s'abonner au broker configuré, mais elle n'y publie rien.
+
+Les tests n'utilisent pas Espresso, car son injection d'événements ne fonctionne pas sur
+l'API 37.
+
 ## Sécurité
 
 [`AUDIT.md`](AUDIT.md) contient l'audit de sécurité des trois dépôts (serveur, application

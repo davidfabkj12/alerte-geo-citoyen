@@ -168,4 +168,15 @@ class AlerteRepositoryTest {
         assertEquals("cle-9", requete.captured.cle_client)
         assertEquals("2026-10-25T10:00:00.000Z", requete.captured.declenchee_at)
     }
+
+    @Test
+    fun `la precision et l'heure de la position partent dans la requete`() = runTest {
+        val requete = io.mockk.slot<com.lushi.citoyenne.data.model.CreateAlerteRequest>()
+        coEvery { api.createAlerte(any(), capture(requete)) } throws UnknownHostException()
+
+        repo.creerAlerte(-11.6, 27.4, "medical", precisionM = 1200f, positionAt = "2026-12-19T17:52:00.000Z")
+
+        assertEquals(1200f, requete.captured.precision_m)
+        assertEquals("2026-12-19T17:52:00.000Z", requete.captured.position_at)
+    }
 }

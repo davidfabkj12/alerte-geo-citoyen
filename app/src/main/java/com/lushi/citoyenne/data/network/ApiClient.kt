@@ -12,7 +12,15 @@ object ApiClient {
     // URL du backend et du broker (build.gradle.kts / local.properties) : en dev,
     // http://IP:port/api/ et tcp://IP:1883 ; en release, https://DOMAINE/api/ et
     // wss://DOMAINE/mqtt (MQTT sur WebSocket chiffré, derrière Caddy).
-    private val BASE_URL = BuildConfig.API_BASE_URL
+    private val BASE_URL = System.getProperty(PROPRIETE_URL_TEST)
+        ?.takeIf { BuildConfig.DEBUG }
+        ?: BuildConfig.API_BASE_URL
+
+    /**
+     * Propriété système lue en debug uniquement : les tests instrumentés y placent
+     * l'adresse d'un serveur simulé, pour qu'aucune requête n'atteigne un vrai serveur.
+     */
+    const val PROPRIETE_URL_TEST = "lushisure.api.url.test"
 
     /** URL du broker MQTT. */
     val BROKER_URL: String = BuildConfig.MQTT_URL

@@ -28,12 +28,34 @@ sealed class AlerteUiState {
     object EnAttenteReseau : AlerteUiState()
     object Annulation : AlerteUiState()
     object Annulee : AlerteUiState()
+    // SOS envoyé en différé puis refusé par le serveur : le citoyen doit le savoir.
+    data class RefusEnvoiDiffere(val message: String) : AlerteUiState()
     data class Error(val message: String) : AlerteUiState()
 }
 
 sealed class GpsState {
     object Searching : GpsState()
-    data class Ready(val latitude: Double, val longitude: Double) : GpsState()
+    /**
+     * Position obtenue. [precisionM] : rayon d'incertitude annoncé par le téléphone ;
+     * [mesureeA] : heure de la mesure (ms depuis 1970) ; [approximative] : seule la
+     * position approximative est autorisée. Le SOS reste possible : mieux vaut une
+     * alerte imprécise que pas d'alerte, et le secouriste est averti.
+     */
+    data class Ready(
+        val latitude: Double,
+        val longitude: Double,
+        val precisionM: Float? = null,
+        val mesureeA: Long? = null,
+        val approximative: Boolean = false
+    ) : GpsState()
+    /**
+     * Permission de position précise absente. [approximative] : seule la position
+     * approximative est accordée. [definitive] : Android n'affichera plus la demande,
+     * il faut passer par les paramètres de l'application.
+     */
+    data class PermissionRefusee(val definitive: Boolean) : GpsState()
+    /** Localisation désactivée dans les réglages du téléphone. */
+    object LocalisationCoupee : GpsState()
     object Unavailable : GpsState()
 }
 
@@ -78,30 +100,64 @@ class AlerteViewModel(
             _uiState.value = AlerteUiState.EnAttenteReseau
             return
         }
+        val refus = sosEnAttente.lireRefus()
         viewModelScope.launch {
             val result = repository.mesAlertes()
             if (result is AuthResult.Success) {
                 // mes-alertes est trié du plus récent au plus ancien côté backend.
                 val active = result.data.firstOrNull { it.statut !in statutsTermines }
                 if (active != null && alerteEnCoursId == null) {
+                    // Une alerte suit déjà son cours : c'est elle qu'il faut montrer.
+                    if (refus != null) sosEnAttente.effacerRefus()
                     alerteEnCoursId = active.id
                     _uiState.value = AlerteUiState.Active(active)
+                } else if (refus != null) {
+                    afficherRefus(refus)
                 } else if (_uiState.value is AlerteUiState.EnAttenteReseau) {
                     _uiState.value = AlerteUiState.Idle
                 }
+            } else if (refus != null) {
+                afficherRefus(refus)
             }
+        }
+    }
+
+    private fun afficherRefus(message: String) {
+        sosEnAttente.effacerRefus()
+        // Un nouveau SOS lancé entre-temps passe avant l'ancien refus.
+        val etat = _uiState.value
+        if (etat is AlerteUiState.Idle || etat is AlerteUiState.EnAttenteReseau) {
+            _uiState.value = AlerteUiState.RefusEnvoiDiffere(message)
         }
     }
 
     /**
      * L'envoi différé s'est terminé (réussi ou refusé) : on relit l'état réel. En
      * cas de succès, l'alerte active est retrouvée sur le serveur ; en cas de refus,
-     * le SOS a été effacé et l'écran revient à l'état initial.
+     * le SOS a été effacé et l'écran affiche le motif du refus.
      */
     fun surFinEnvoiDiffere() {
         if (_uiState.value !is AlerteUiState.EnAttenteReseau) return
         if (sosEnAttente.lire() != null) return // envoi pas encore abouti
         restaurerAlerteActive()
+    }
+
+    /** Relire le statut si le broker a perdu la session persistante pendant la coupure. */
+    fun actualiserApresConnexion() {
+        val id = alerteEnCoursId
+        if (id == null) {
+            if (_uiState.value is AlerteUiState.Idle) restaurerAlerteActive()
+            return
+        }
+        val etat = _uiState.value
+        if (etat !is AlerteUiState.Active && etat !is AlerteUiState.Success) return
+        viewModelScope.launch {
+            val resultat = repository.mesAlertes()
+            if (resultat !is AuthResult.Success || alerteEnCoursId != id || _uiState.value !== etat) return@launch
+            // Une clôture manquée doit aussi arrêter le suivi de cette alerte.
+            val alerte = resultat.data.firstOrNull { it.id == id } ?: return@launch
+            _uiState.value = AlerteUiState.Active(alerte)
+        }
     }
 
     /** Charge (une fois) les numéros d'urgence configurés côté serveur. */
@@ -115,12 +171,24 @@ class AlerteViewModel(
         }
     }
 
-    fun setGpsPosition(latitude: Double, longitude: Double) {
-        _gpsState.value = GpsState.Ready(latitude, longitude)
+    fun setGpsPosition(
+        latitude: Double,
+        longitude: Double,
+        precisionM: Float? = null,
+        mesureeA: Long? = null,
+        approximative: Boolean = false
+    ) {
+        _gpsState.value = GpsState.Ready(latitude, longitude, precisionM, mesureeA, approximative)
     }
 
     fun setGpsUnavailable() {
         _gpsState.value = GpsState.Unavailable
+    }
+
+    /** Change l'état de position. Une position déjà obtenue n'est pas effacée par une nouvelle recherche. */
+    fun setGpsEtat(etat: GpsState) {
+        if (_gpsState.value is GpsState.Ready && etat is GpsState.Searching) return
+        _gpsState.value = etat
     }
 
     fun setTypeIncident(type: String) {
@@ -147,7 +215,9 @@ class AlerteViewModel(
             latitude = gps.latitude,
             longitude = gps.longitude,
             description = description,
-            declencheeAt = DateUtils.maintenantIso()
+            declencheeAt = DateUtils.maintenantIso(),
+            precisionM = gps.precisionM,
+            positionAt = gps.mesureeA?.let { DateUtils.isoDepuis(it) }
         )
         sosEnAttente.sauver(sos)
         _uiState.value = AlerteUiState.Loading
@@ -159,7 +229,9 @@ class AlerteViewModel(
                 typeIncident = sos.typeIncident,
                 description = sos.description,
                 cleClient = sos.cle,
-                declencheeAt = sos.declencheeAt
+                declencheeAt = sos.declencheeAt,
+                precisionM = sos.precisionM,
+                positionAt = sos.positionAt
             )) {
                 is AuthResult.Success -> {
                     sosEnAttente.effacer()

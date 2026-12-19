@@ -7,8 +7,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.lushi.citoyenne.data.local.TokenManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -27,6 +30,20 @@ class LoginActivityTest {
 
     private fun attendreUiStable() =
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+    /**
+     * Avec une session ouverte, LoginActivity passe directement à MainActivity : ces tests
+     * de l'écran de connexion n'ont alors pas d'objet. On les ignore plutôt que d'effacer
+     * la session de l'appareil de test.
+     */
+    @Before
+    fun exigerAucuneSession() {
+        val contexte = InstrumentationRegistry.getInstrumentation().targetContext
+        assumeFalse(
+            "Session ouverte sur l'appareil : déconnectez-vous pour lancer ce test",
+            TokenManager(contexte).isLoggedIn()
+        )
+    }
 
     @Test
     fun champs_vides_affiche_une_erreur() {
