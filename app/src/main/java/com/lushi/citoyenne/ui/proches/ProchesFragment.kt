@@ -1,5 +1,6 @@
 package com.lushi.citoyenne.ui.proches
 
+import android.content.ActivityNotFoundException
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,6 +18,10 @@ import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.repository.ProcheRepository
 import com.lushi.citoyenne.databinding.FragmentProchesBinding
+import com.lushi.citoyenne.util.BlocageNotifications
+import com.lushi.citoyenne.util.blocageNotifications
+import com.lushi.citoyenne.util.intentDetailsApplication
+import com.lushi.citoyenne.util.intentReglagesNotifications
 
 class ProchesFragment : Fragment() {
 
@@ -89,6 +94,26 @@ class ProchesFragment : Fragment() {
             if (message != null) {
                 Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
                 viewModel.messageConsomme()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        majAvertissementNotifications() // aussi au retour des réglages
+    }
+
+    /** Sans notifications, l'alerte d'un proche passerait inaperçue hors de l'application. */
+    private fun majAvertissementNotifications() {
+        val blocage = requireContext().blocageNotifications()
+        binding.cardNotifications.visibility =
+            if (blocage == BlocageNotifications.AUCUN) View.GONE else View.VISIBLE
+        binding.btnActiverNotifications.setOnClickListener {
+            val contexte = requireContext()
+            try {
+                startActivity(contexte.intentReglagesNotifications(blocage))
+            } catch (_: ActivityNotFoundException) {
+                startActivity(contexte.intentDetailsApplication())
             }
         }
     }

@@ -95,6 +95,10 @@
     <string name="proches_invite_envoye">Invité</string>
 
     <!-- Notification : alerte d'un proche -->
+    <!-- Notifications refusées : alertes des proches -->
+    <string name="notif_proches_bloquees_titre">Notifications désactivées</string>
+    <string name="notif_proches_bloquees_texte">Vous ne recevrez pas les alertes de vos proches quand l\'application est en arrière-plan ou l\'écran éteint.</string>
+    <string name="notif_proches_bloquees_action">Activer les notifications</string>
     <string name="canal_proches_nom">Alertes des proches</string>
     <string name="canal_proches_desc">Quand un proche de votre réseau déclenche une alerte</string>
     <string name="proche_alerte_titre">%1$s a besoin d\'aide</string>

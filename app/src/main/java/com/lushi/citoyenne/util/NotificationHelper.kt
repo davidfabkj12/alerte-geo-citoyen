@@ -19,7 +19,7 @@ import com.lushi.citoyenne.data.model.ProcheAlerteNotif
  */
 object NotificationHelper {
 
-    private const val CANAL_PROCHES = "proches_alertes"
+    const val CANAL_PROCHES = "proches_alertes"
     private const val ID_NOTIF_SOS = 7101
 
     private fun creerCanal(context: Context) {
