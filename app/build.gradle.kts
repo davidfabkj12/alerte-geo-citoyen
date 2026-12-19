@@ -41,7 +41,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Démarre un serveur simulé avant les tests : aucune requête ne part vers un vrai serveur.
+        testInstrumentationRunner = "com.lushi.citoyenne.ServeurSimuleRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -140,6 +141,8 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.6.1")
     androidTestImplementation("androidx.test:rules:1.6.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    // Même version qu'OkHttp (logging-interceptor 4.12.0).
+    androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     // NB : pas d'Espresso — son injection d'événements est incompatible avec l'API 37
     // de l'émulateur (NoSuchMethodException InputManager.getInstance). On pilote l'UI
     // via ActivityScenario.onActivity + waitForIdleSync à la place.

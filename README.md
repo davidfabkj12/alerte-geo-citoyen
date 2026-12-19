@@ -76,8 +76,8 @@ Lance les tests unitaires et construit l'APK de debug, comme la CI. Avec
 
 ### Tests instrumentés
 
-Ils tournent sur un émulateur ou un téléphone branché, n'ont pas besoin du serveur et ne
-sont pas lancés par `verifier.sh` :
+Ils tournent sur un émulateur ou un téléphone branché, sans serveur, et ne sont pas lancés
+par `verifier.sh` :
 
 ```bash
 ./gradlew connectedDebugAndroidTest
@@ -90,16 +90,18 @@ sont pas lancés par `verifier.sh` :
   et la confirmation du SOS activé au lecteur d'écran (TalkBack). Le test annule toujours
   la confirmation.
 - `MaintienSosTest` vérifie qu'un appui de moins de 3 s sur le SOS n'envoie rien, avec et
-  sans animations, et qu'un maintien de 3 s déclenche l'envoi. Il modifie le réglage global `animator_duration_scale` de l'appareil,
-  puis rétablit la valeur d'origine à la fin. Si le test est interrompu, rétablissez-la
-  vous-même avec `adb shell settings delete global animator_duration_scale`.
+  sans animations, et qu'un maintien de 3 s déclenche l'envoi. Il modifie le réglage
+  global `animator_duration_scale` de l'appareil, puis rétablit la valeur d'origine à la
+  fin. Si le test est interrompu, rétablissez-la vous-même avec
+  `adb shell settings delete global animator_duration_scale`.
 
-**Attention :** `MaintienSosTest.maintien_de_3_s_sans_animations_declenche_l_envoi`
-déclenche réellement l'envoi d'un SOS. Sur un émulateur sans position, l'envoi s'arrête
-sur « Position GPS non disponible ». Sur un appareil qui connaît sa position, l'alerte
-part vers le serveur indiqué dans `local.properties`. Lancez donc ces tests sur un
-émulateur sans position simulée, ou avec un serveur de test, jamais avec un serveur
-réel.
+Le lanceur `ServeurSimuleRunner` démarre un serveur HTTP simulé (MockWebServer) dans
+l'appareil avant le premier test, et l'application lui adresse toutes ses requêtes. Aucun
+test ne joint donc le serveur de `local.properties`, même si l'appareil garde une session
+ouverte et connaît sa position. Le serveur simulé répond 503 à tout : un SOS déclenché
+par un test s'affiche en erreur et n'est pas renvoyé plus tard. Cette redirection n'existe
+qu'en debug. MQTT n'est pas simulé : si l'appareil garde une session ouverte,
+l'application peut s'abonner au broker configuré, mais elle n'y publie rien.
 
 Les tests n'utilisent pas Espresso, car son injection d'événements ne fonctionne pas sur
 l'API 37.
