@@ -72,6 +72,7 @@
     <string name="sos_envoye_titre">Votre alerte a été envoyée</string>
     <string name="sos_envoye_texte">Le réseau est revenu : votre alerte a bien été reçue et transmise aux secouristes.</string>
     <string name="titre_alerte_en_cours">Alerte en cours</string>
+    <string name="titre_alerte_terminee">Alerte terminée</string>
     <string name="titre_alerte_non_envoyee">Alerte non envoyée</string>
     <string name="sos_differe_refuse">Votre alerte n\'a pas pu être envoyée. %1$s</string>
     <string name="sos_echec_titre">Votre alerte n\'a pas pu être envoyée</string>
