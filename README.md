@@ -74,6 +74,36 @@ Lance les tests unitaires et construit l'APK de debug, comme la CI. Avec
 `git config core.hooksPath .githooks`, le script tourne automatiquement avant chaque
 `git push`.
 
+### Tests instrumentés
+
+Ils tournent sur un émulateur ou un téléphone branché, n'ont pas besoin du serveur et ne
+sont pas lancés par `verifier.sh` :
+
+```bash
+./gradlew connectedDebugAndroidTest
+# Une seule classe :
+./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.lushi.citoyenne.MaintienSosTest
+```
+
+- `LoginActivityTest` et `MainNavigationTest` vérifient l'écran de connexion, les onglets
+  et la confirmation du SOS activé au lecteur d'écran (TalkBack). Le test annule toujours
+  la confirmation.
+- `MaintienSosTest` vérifie qu'un appui de moins de 3 s sur le SOS n'envoie rien, avec et
+  sans animations, et qu'un maintien de 3 s déclenche l'envoi. Il modifie le réglage global `animator_duration_scale` de l'appareil,
+  puis rétablit la valeur d'origine à la fin. Si le test est interrompu, rétablissez-la
+  vous-même avec `adb shell settings delete global animator_duration_scale`.
+
+**Attention :** `MaintienSosTest.maintien_de_3_s_sans_animations_declenche_l_envoi`
+déclenche réellement l'envoi d'un SOS. Sur un émulateur sans position, l'envoi s'arrête
+sur « Position GPS non disponible ». Sur un appareil qui connaît sa position, l'alerte
+part vers le serveur indiqué dans `local.properties`. Lancez donc ces tests sur un
+émulateur sans position simulée, ou avec un serveur de test, jamais avec un serveur
+réel.
+
+Les tests n'utilisent pas Espresso, car son injection d'événements ne fonctionne pas sur
+l'API 37.
+
 ## Sécurité
 
 [`AUDIT.md`](AUDIT.md) contient l'audit de sécurité des trois dépôts (serveur, application
