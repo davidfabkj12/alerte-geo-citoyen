@@ -116,6 +116,11 @@ class AlerteFragment : Fragment() {
         val rangActuel = statutCourant?.let { rangStatut[it] } ?: -1
         if (rangNouveau < rangActuel) return
         statutCourant = statut
+        sosAutoriseParAlerte = nouveauSosPermis(statut)
+        majBoutonSos()
+        binding.tvTitreStatut.setText(
+            if (sosAutoriseParAlerte) R.string.titre_alerte_terminee else R.string.titre_alerte_en_cours
+        )
         afficherStatutTempsReel(statut)
         telephone?.let { telSecouriste = it }
         majBoutonAppel(statut)
@@ -268,7 +273,8 @@ class AlerteFragment : Fragment() {
                     // Alerte active retrouvée au lancement (ou retour d'onglet) : réafficher
                     // selon son statut réel. Cette réponse mes-alertes peut être en retard
                     // sur la réalité ; le garde-fou empêche tout retour en arrière.
-                    sosAutoriseParAlerte = true
+                    // Le bouton SOS suit le statut (voir appliquerStatut).
+                    sosAutoriseParAlerte = nouveauSosPermis(statutCourant ?: state.alerte.statut)
                     binding.btnAnnuler.isEnabled = true
                     val a = state.alerte
                     // Restauration = simple amorçage : le garde-fou empêche d'écraser un
