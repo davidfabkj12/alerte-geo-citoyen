@@ -11,6 +11,7 @@ import androidx.test.filters.LargeTest
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import com.lushi.citoyenne.data.network.ApiClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,8 +25,9 @@ import org.junit.runner.RunWith
  * (échelle de durée à 0). L'anneau de progression sert de témoin :
  * il reste visible pendant le maintien et disparaît dès que l'envoi est déclenché.
  *
- * Indépendant du backend. Le GPS de la machine de test n'est pas fixé : un envoi déclenché
- * s'arrête sur « Position GPS non disponible » et n'atteint aucun serveur.
+ * Les requêtes vont au [ServeurSimule] démarré par [ServeurSimuleRunner] : un envoi
+ * déclenché par ces tests n'atteint jamais le serveur de local.properties, même si
+ * l'appareil garde une session ouverte et connaît sa position.
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
@@ -58,9 +60,16 @@ class MaintienSosTest {
     }
 
     @Before
-    fun memoriserEchelle() {
+    fun preparer() {
+        assertEquals(
+            "L'API doit viser le serveur simulé",
+            ServeurSimule.url, ApiClient.retrofit.baseUrl().toString()
+        )
+        ServeurSimule.oublier()
         echelleInitiale = shell("settings get global animator_duration_scale")
     }
+
+    private fun alertesRecues() = ServeurSimule.requetes().count { it == "POST /api/alertes" }
 
     @After
     fun restaurerEchelle() {
@@ -112,6 +121,7 @@ class MaintienSosTest {
             assertTrue("Envoi déclenché avant 3 s de maintien", anneauVisible(scenario))
             toucher(scenario, MotionEvent.ACTION_UP, debut)
             assertTrue("Anneau encore visible après relâchement", !anneauVisible(scenario))
+            assertEquals("Alerte reçue par le serveur simulé", 0, alertesRecues())
         }
     }
 
