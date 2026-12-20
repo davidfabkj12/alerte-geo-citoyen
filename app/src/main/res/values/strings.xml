@@ -135,6 +135,9 @@
     <string name="error_gps">Activez la localisation sur votre appareil</string>
     <string name="error_fields">Veuillez remplir tous les champs obligatoires</string>
     <string name="annuler_l_alerte">Annuler l\'alerte</string>
+    <string name="annulation_confirmation_titre">Annuler l\'alerte ?</string>
+    <string name="annulation_confirmation_message">Aucun secouriste ne viendra pour cette alerte. N\'annulez que si vous n\'avez plus besoin d\'aide.</string>
+    <string name="annulation_garder">Garder l\'alerte</string>
     <string name="annuler_pris_en_charge_info">Votre alerte a été prise en charge. Elle ne peut plus être annulée depuis l\'app : contactez directement le secouriste pour convenir d\'une annulation.</string>
     <string name="alerte_g_o">Lushisure</string>
     <string name="profil">Profil</string>
