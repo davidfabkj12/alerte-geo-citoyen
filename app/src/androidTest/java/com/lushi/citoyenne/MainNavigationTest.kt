@@ -107,4 +107,25 @@ class MainNavigationTest {
             attendreVueVisible(scenario, R.id.btn_sos)
         }
     }
+
+    @Test
+    fun recentrer_reste_au_dessus_de_la_fiche_secouriste() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            choisirOnglet(scenario, R.id.nav_carte)
+            attendreVueVisible(scenario, R.id.fab_recenter)
+            scenario.onActivity {
+                it.findViewById<View>(R.id.card_secouriste).visibility = View.VISIBLE
+                it.findViewById<android.widget.TextView>(R.id.tv_secouriste_nom).text =
+                    "Équipe de secours du centre de coordination de quartier"
+            }
+            attendreVueVisible(scenario, R.id.btn_appeler_secouriste)
+            scenario.onActivity {
+                val fiche = android.graphics.Rect()
+                val bouton = android.graphics.Rect()
+                assertTrue(it.findViewById<View>(R.id.card_secouriste).getGlobalVisibleRect(fiche))
+                assertTrue(it.findViewById<View>(R.id.fab_recenter).getGlobalVisibleRect(bouton))
+                assertTrue("Recentrer $bouton recouvre la fiche $fiche", bouton.bottom <= fiche.top)
+            }
+        }
+    }
 }
