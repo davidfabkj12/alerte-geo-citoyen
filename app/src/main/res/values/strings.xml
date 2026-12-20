@@ -26,6 +26,9 @@
     <string name="label_type_incident">Type d\'incident</string>
     <string name="label_description">Description (optionnel)</string>
     <string name="label_gps_searching">Localisation en cours…</string>
+    <string name="loc_age_inconnu">Heure de position inconnue. Le SOS reste possible.</string>
+    <string name="loc_position_ancienne">Position d’il y a %1$d min. Le SOS reste possible.</string>
+    <string name="loc_precision_reduite">Position approximative</string>
     <string name="label_gps_ready">Position obtenue</string>
     <string name="label_gps_error">GPS indisponible</string>
     <string name="loc_permission_refusee">Autorisez la localisation pour pouvoir envoyer un SOS</string>

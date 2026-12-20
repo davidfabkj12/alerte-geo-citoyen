@@ -47,3 +47,16 @@ fun presentationLocalisation(etat: GpsState): PresentationLocalisation = when (e
  */
 fun sosActivable(gps: GpsState?, autoriseParAlerte: Boolean): Boolean =
     gps is GpsState.Ready && autoriseParAlerte
+
+/** Prochaine minute affichée ou première milliseconde passé le seuil, même sans nouveau point. */
+data class AgePosition(@StringRes val message: Int?, val minutes: Long?, val prochainCalculMs: Long?)
+
+fun agePosition(mesureeA: Long?, maintenant: Long): AgePosition {
+    if (mesureeA == null || mesureeA <= 0 || mesureeA > maintenant) {
+        return AgePosition(R.string.loc_age_inconnu, null, null)
+    }
+    val age = maintenant - mesureeA
+    val seuil = 2 * 60_000L
+    return if (age <= seuil) AgePosition(null, null, seuil - age + 1)
+    else AgePosition(R.string.loc_position_ancienne, age / 60_000, 60_000 - age % 60_000)
+}
