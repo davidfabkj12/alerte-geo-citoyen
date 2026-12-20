@@ -26,6 +26,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.work.WorkManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -209,13 +215,11 @@ class AlerteFragment : Fragment() {
 
         viewModel.gpsState.observe(viewLifecycleOwner) { state ->
             val presentation = presentationLocalisation(state)
-            // En prod : message simple. En debug : coordonnées brutes pour le dev.
-            binding.tvGpsStatus.text = if (state is GpsState.Ready && BuildConfig.DEBUG) {
-                getString(presentation.message) +
-                        " (${String.format("%.4f", state.latitude)}, " +
-                        "${String.format("%.4f", state.longitude)})"
+            suiviAge?.cancel()
+            if (state is GpsState.Ready) {
+                suivreAgePosition(state, presentation)
             } else {
-                getString(presentation.message)
+                binding.tvGpsStatus.setText(presentation.message)
             }
             binding.progressGps.visibility = if (state is GpsState.Searching) View.VISIBLE else View.GONE
             val action = presentation.action
@@ -595,6 +599,30 @@ class AlerteFragment : Fragment() {
         b.tvSosHint.visibility = if (actif) View.VISIBLE else View.GONE
     }
 
+    private var suiviAge: Job? = null
+
+    private fun suivreAgePosition(gps: GpsState.Ready, presentation: PresentationLocalisation) {
+        suiviAge = viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    val age = agePosition(gps.mesureeA, System.currentTimeMillis())
+                    binding.tvGpsStatus.text = buildString {
+                        if (age.message == null) {
+                            append(getString(presentation.message))
+                        } else {
+                            if (gps.approximative) appendLine(getString(R.string.loc_precision_reduite))
+                            append(getString(age.message, age.minutes))
+                        }
+                        if (BuildConfig.DEBUG) {
+                            append(String.format(Locale.US, " (%.4f, %.4f)", gps.latitude, gps.longitude))
+                        }
+                    }
+                    delay(age.prochainCalculMs ?: break)
+                }
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         // Relu à chaque retour sur l'écran, notamment depuis les paramètres du téléphone.
@@ -719,7 +747,7 @@ class AlerteFragment : Fragment() {
             location.latitude,
             location.longitude,
             precisionM = if (location.hasAccuracy()) location.accuracy else null,
-            mesureeA = location.time.takeIf { it > 0 },
+            mesureeA = location.time.takeIf { it in 1..System.currentTimeMillis() },
             approximative = !precis
         )
     }

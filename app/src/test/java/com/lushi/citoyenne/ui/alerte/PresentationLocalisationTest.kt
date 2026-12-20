@@ -72,4 +72,17 @@ class PresentationLocalisationTest {
         assertNull(presentationLocalisation(GpsState.Searching).action)
         assertNull(presentationLocalisation(position).action)
     }
+
+    @Test
+    fun `la position vieillit apres deux minutes sans desactiver le SOS`() {
+        val maintenant = 100_000_000L
+        assertEquals(AgePosition(null, null, 1L), agePosition(maintenant - 120_000, maintenant))
+        assertEquals(AgePosition(R.string.loc_position_ancienne, 2L, 59_999L),
+            agePosition(maintenant - 120_001, maintenant))
+        assertEquals(1440L, agePosition(maintenant - 86_400_000, maintenant).minutes)
+        for (date in listOf(null, 0L, maintenant + 1)) {
+            assertEquals(R.string.loc_age_inconnu, agePosition(date, maintenant).message)
+            assertTrue(sosActivable(position.copy(mesureeA = date), true))
+        }
+    }
 }
