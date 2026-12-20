@@ -1,5 +1,6 @@
 package com.lushi.citoyenne.util
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -18,8 +19,12 @@ fun Context.appeler(numero: String?) {
     }
     val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero"))
     if (intent.resolveActivity(packageManager) != null) {
-        startActivity(intent)
-    } else {
-        Toast.makeText(this, R.string.numero_indisponible, Toast.LENGTH_SHORT).show()
+        try {
+            startActivity(intent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Le composeur peut disparaître entre la vérification et le lancement.
+        }
     }
+    Toast.makeText(this, R.string.composeur_indisponible, Toast.LENGTH_SHORT).show()
 }

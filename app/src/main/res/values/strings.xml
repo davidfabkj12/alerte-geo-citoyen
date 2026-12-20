@@ -154,6 +154,7 @@
     <string name="session_expiree">Session expirée. Reconnectez-vous.</string>
     <string name="appeler_le_secouriste">Appeler le secouriste</string>
     <string name="appeler">Appeler</string>
-    <string name="numero_indisponible">Numéro du secouriste indisponible</string>
+    <string name="numero_indisponible">Numéro de téléphone indisponible</string>
+    <string name="composeur_indisponible">Impossible d’ouvrir l’application Téléphone</string>
 
 </resources>
