@@ -372,6 +372,8 @@ class AlerteFragment : Fragment() {
             binding.btnAnnuler.visibility = View.VISIBLE
         } else {
             binding.btnAnnuler.visibility = View.GONE
+            // Prise en charge pendant que la confirmation est ouverte : elle n'a plus d'objet.
+            confirmationAnnulation?.dismiss()
             if (statut == "en_cours" || statut == "en_route" || statut == "sur_place") {
                 binding.tvAnnulerInfo.visibility = View.VISIBLE
             } else {
@@ -381,6 +383,7 @@ class AlerteFragment : Fragment() {
     }
 
     private var confirmationSos: AlertDialog? = null
+    private var confirmationAnnulation: AlertDialog? = null
 
     private fun setupListeners() {
         binding.toggleType.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -422,8 +425,30 @@ class AlerteFragment : Fragment() {
         }
 
         binding.btnAnnuler.setOnClickListener {
-            // Annule réellement l'alerte côté backend (sinon elle reste « en attente »).
-            viewModel.annuler()
+            if (!annulationAConfirmer(viewModel.uiState.value)) {
+                // Échec d'envoi : « Fermer » ne retire aucune alerte.
+                viewModel.annuler()
+                return@setOnClickListener
+            }
+            if (confirmationAnnulation?.isShowing == true) return@setOnClickListener
+            // Un appui par erreur ne doit pas retirer une demande de secours.
+            confirmationAnnulation = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.annulation_confirmation_titre)
+                .setMessage(R.string.annulation_confirmation_message)
+                .setNegativeButton(R.string.annulation_garder, null)
+                .setPositiveButton(R.string.annuler_l_alerte) { _, _ ->
+                    // L'alerte a pu être prise en charge pendant la lecture : le bouton
+                    // est alors masqué et l'annulation ne passe plus par le citoyen.
+                    val bouton = _binding?.btnAnnuler
+                    if (bouton?.isShown == true && bouton.isEnabled && isResumed &&
+                        annulationAConfirmer(viewModel.uiState.value)
+                    ) {
+                        // Annule réellement l'alerte côté backend (sinon elle reste « en attente »).
+                        viewModel.annuler()
+                    }
+                }
+                .setOnDismissListener { confirmationAnnulation = null }
+                .show()
         }
 
         binding.btnAppelerSecouriste.setOnClickListener {
@@ -702,6 +727,8 @@ class AlerteFragment : Fragment() {
     override fun onDestroyView() {
         confirmationSos?.dismiss()
         confirmationSos = null
+        confirmationAnnulation?.dismiss()
+        confirmationAnnulation = null
         super.onDestroyView()
         debutMaintienSos = 0L
         binding.btnSos.removeCallbacks(suiviMaintienSos)
