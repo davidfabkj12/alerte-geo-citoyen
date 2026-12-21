@@ -16,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -352,6 +353,13 @@ class AlerteFragment : Fragment() {
     /** Affiche le statut courant de l'alerte (poussé en temps réel par le backend). */
     private fun afficherStatutTempsReel(statut: String) {
         binding.cardStatut.visibility = View.VISIBLE
+        val dialogue = confirmationAnnulation?.takeIf { it.isShowing && statut != "en_attente" }
+        val texte = binding.tvAlerteStatut
+        if (dialogue != null) {
+            // Le focus lira ce changement à la fermeture. Éviter une seconde
+            // lecture par la région dynamique pendant la mise à jour.
+            texte.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        }
         val libelle = getString(StatutAlerteUi.libelle(statut))
         binding.tvAlerteStatut.text = when (statut) {
             "en_attente" -> "Alerte envoyée - en attente de prise en charge"
@@ -377,7 +385,19 @@ class AlerteFragment : Fragment() {
         } else {
             binding.btnAnnuler.visibility = View.GONE
             // Prise en charge pendant que la confirmation est ouverte : elle n'a plus d'objet.
-            confirmationAnnulation?.dismiss()
+            if (dialogue != null) {
+                dialogue.dismiss()
+                // Le bouton d'origine a disparu. Cibler le statut complet après
+                // le rendu de la carte, y compris le nom de l'organisation.
+                texte.doOnPreDraw {
+                    texte.post {
+                        texte.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+                        if (isResumed && texte.isShown && texte.hasWindowFocus()) {
+                            texte.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+                        }
+                    }
+                }
+            }
             if (statut == "en_cours" || statut == "en_route" || statut == "sur_place") {
                 binding.tvAnnulerInfo.visibility = View.VISIBLE
             } else {
