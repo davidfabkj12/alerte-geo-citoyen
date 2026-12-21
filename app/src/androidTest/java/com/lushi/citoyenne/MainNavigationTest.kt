@@ -13,6 +13,7 @@ import androidx.test.rule.GrantPermissionRule
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -59,6 +60,10 @@ class MainNavigationTest {
     fun demarrage_affiche_l_ecran_alerte() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             attendreVueVisible(scenario, R.id.btn_sos)
+            scenario.onActivity { activity ->
+                val statut = activity.findViewById<View>(R.id.tv_alerte_statut)
+                assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, statut.accessibilityLiveRegion)
+            }
         }
     }
 
