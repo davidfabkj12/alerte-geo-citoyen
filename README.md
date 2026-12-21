@@ -127,6 +127,15 @@ Store.
 Je le partage pour qu'il puisse servir à d'autres. La présentation complète et la note sur
 la méthode de travail sont dans le [README du serveur](https://github.com/davidfabkj12/alerte-geo-serveur#readme).
 
+## Outils d'IA
+
+Par honnêteté scientifique : des outils d'IA, Claude Code (Anthropic) et Codex (OpenAI), ont
+aidé à écrire une partie du code, des tests et de la documentation de cette application, à
+chercher des défauts, à lancer des essais sur émulateur et à rédiger des messages de commit et
+des descriptions de PR. Les commits ne le signalent pas un par un. Je décide des changements,
+je fusionne moi-même les PR et je réponds de l'ensemble. Le détail est dans la
+[note sur la méthode](https://github.com/davidfabkj12/alerte-geo-serveur#readme) du serveur.
+
 ## Licence
 
 [GNU AGPL v3](LICENSE). Les noms « Alerte Géo » et « Lushisure » et le logo ne sont pas
