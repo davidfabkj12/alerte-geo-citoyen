@@ -30,7 +30,7 @@
         app:boxCornerRadiusTopStart="16dp"
         app:startIconDrawable="@drawable/ic_search_24">
 
-        <com.google.android.material.textfield.TextInputEditText
+        <com.lushi.citoyenne.ui.common.ChampSaisie
             android:id="@+id/et_recherche"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
