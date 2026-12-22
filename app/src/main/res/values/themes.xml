@@ -43,10 +43,10 @@
         <item name="cornerSize">24dp</item>
     </style>
 
-    <!-- Écran de démarrage (logo bouclier) — API 21+ via core-splashscreen. -->
+    <!-- Écran de démarrage (signature Lushisure) — API 21+ via core-splashscreen. -->
     <style name="Theme.Citoyenne.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/surface</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
+        <item name="windowSplashScreenBackground">@color/refonte_nuit</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lushisure</item>
         <item name="postSplashScreenTheme">@style/Theme.Citoyenne</item>
     </style>
 
