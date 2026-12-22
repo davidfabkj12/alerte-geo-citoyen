@@ -64,6 +64,28 @@ smsSecours=+243...
 
 Le trafic non chiffré n'est autorisé qu'en debug.
 
+## Disparitions
+
+Dans Profil ou Disparitions, choisissez la ville dont vous voulez suivre les
+signalements. Lors de la déclaration, sélectionnez séparément la ville où la
+personne a disparu. Le portrait JPEG ou PNG est limité à 5 Mio et 50 mégapixels.
+La date et l’heure saisies utilisent le fuseau du téléphone. Une fiche de mineur
+est visible avant vérification avec le numéro d’urgence de la ville. Un adulte
+attend la validation. En cas de réception incertaine, vérifiez auprès des
+validateurs avant de renvoyer le formulaire.
+
+Le serveur doit inclure la [ville du profil](https://github.com/davidfabkj12/alerte-geo-serveur/pull/21).
+Pour activer les notifications, enregistrez le package `com.lushi.citoyenne` dans le
+même projet Firebase que le serveur, puis placez la configuration Android dans
+`app/google-services.json` avant compilation. Ce fichier reste local. Ne placez
+jamais la clé privée du compte de service dans l’application.
+
+Sans cette configuration, la consultation et la déclaration restent disponibles
+avec un serveur configuré. Utilisez Actualiser pour obtenir les dernières fiches.
+Avec Firebase, les abonnements aux sujets de ville sont synchronisés en arrière-plan.
+Une notification générique n’est publiée qu’après relecture de la fiche sur le
+serveur. L’autorisation de notification et une connexion sont nécessaires.
+
 ## Tests
 
 ```bash

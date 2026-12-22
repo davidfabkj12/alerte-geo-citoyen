@@ -158,6 +158,14 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_ville"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="52dp"
+            android:text="@string/ville_reception" />
+
         <!-- Section Mes alertes -->
         <TextView
             android:layout_width="wrap_content"

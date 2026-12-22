@@ -7,3 +7,6 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# Configuration Firebase propre au projet local
+google-services.json

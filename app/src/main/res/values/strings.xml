@@ -162,4 +162,7 @@
     <string name="numero_indisponible">Numéro de téléphone indisponible</string>
     <string name="composeur_indisponible">Impossible d’ouvrir l’application Téléphone</string>
 
+    <string name="disparitions">Disparitions</string>
+    <string name="declarer_disparition">Signaler une disparition</string>
+    <string name="ville_reception">Ville des alertes de disparition</string>
 </resources>

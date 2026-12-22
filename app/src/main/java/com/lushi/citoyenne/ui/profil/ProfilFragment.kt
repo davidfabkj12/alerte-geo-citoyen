@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.lushi.citoyenne.LoginActivity
 import com.lushi.citoyenne.R
 import com.lushi.citoyenne.data.local.TokenManager
+import com.lushi.citoyenne.ui.disparitions.NotificationsDisparitions
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.network.MqttManager
@@ -46,6 +47,7 @@ class ProfilFragment : Fragment() {
 
         afficherIdentite()
         configurerListe()
+        com.lushi.citoyenne.ui.disparitions.choixVille(this, binding.btnVille)
         binding.btnDeconnexion.setOnClickListener { deconnecter() }
         binding.btnReessayerAlertes.setOnClickListener { chargerHistorique() }
 
@@ -111,6 +113,7 @@ class ProfilFragment : Fragment() {
     private fun deconnecter() {
         MqttManager.deconnecter()
         tokenManager.clear()
+        NotificationsDisparitions.synchroniser(requireContext(), effacer = true)
         val intent = Intent(requireContext(), LoginActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         startActivity(intent)

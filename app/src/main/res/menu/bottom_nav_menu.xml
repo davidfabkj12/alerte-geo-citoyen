@@ -21,4 +21,5 @@
         android:icon="@drawable/user_24"
         android:title="@string/nav_profil" />
 
+    <item android:id="@+id/nav_disparitions" android:icon="@drawable/ic_search_24" android:title="@string/disparitions" />
 </menu>

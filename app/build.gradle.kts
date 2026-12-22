@@ -2,7 +2,10 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    id("com.google.gms.google-services") version "4.4.4" apply false
 }
+
+if (file("google-services.json").isFile) apply(plugin = "com.google.gms.google-services")
 
 // Config réseau par machine, lue dans local.properties (non commité).
 // Ex. pour un téléphone physique : apiHost=192.168.1.42 (et au besoin apiPort=3000).
@@ -94,6 +97,7 @@ android {
     }
 }
 dependencies {
+    implementation("com.google.firebase:firebase-messaging:24.1.2")
     // Android core
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.core:core-splashscreen:1.0.1")
