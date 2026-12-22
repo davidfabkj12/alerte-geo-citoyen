@@ -4,14 +4,14 @@
          (red_primary) et le blanc des textes sur fond coloré restent identiques. -->
 
     <!-- Surfaces -->
-    <color name="background">#121316</color>
+    <color name="background">@color/refonte_fond</color>
     <color name="surface">#1E2126</color>
     <color name="divider">#262B32</color>
-    <color name="border">#2C313A</color>
+    <color name="border">@color/refonte_contour</color>
 
     <!-- Typographie -->
     <color name="text_primary">#ECEFF1</color>
-    <color name="text_secondary">#9AA3AD</color>
+    <color name="text_secondary">@color/refonte_secondaire</color>
     <color name="text_hint">#6B7480</color>
 
     <!-- Fonds clairs assombris pour ne pas éblouir sur fond noir -->

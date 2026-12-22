@@ -11,10 +11,11 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/surface"
+        android:background="@color/refonte_nuit"
+        app:navigationIconTint="@color/white"
         app:navigationIcon="@drawable/arrow_back"
         app:title="@string/recherche_titre"
-        app:titleTextColor="@color/text_primary" />
+        app:titleTextColor="@color/white" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/til_recherche"
@@ -59,7 +60,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:layout_gravity="center"
-            android:indeterminateTint="@color/red_primary"
+            android:indeterminateTint="@color/refonte_selection"
             android:visibility="gone" />
 
         <TextView

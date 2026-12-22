@@ -79,7 +79,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="12sp"
-                        android:textColor="@color/purple_responder" />
+                        android:textColor="@color/refonte_selection" />
 
                 </LinearLayout>
 
@@ -91,7 +91,8 @@
                     android:contentDescription="@string/appeler"
                     app:icon="@drawable/phone"
                     app:iconSize="20dp"
-                    app:backgroundTint="@color/purple_responder"
+                    app:iconTint="@color/white"
+                    app:backgroundTint="@color/refonte_sarcelle"
                     app:cornerRadius="24dp" />
 
             </LinearLayout>
@@ -141,7 +142,7 @@
                     android:layout_height="wrap_content"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/red_dark"
+                    android:textColor="@color/refonte_action_critique"
                     tools:text="Aline Fabrizi a besoin d'aide" />
 
                 <TextView
@@ -149,7 +150,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textSize="12sp"
-                    android:textColor="@color/red_primary"
+                    android:textColor="@color/refonte_action_critique"
                     tools:text="Alerte médicale - touchez pour localiser" />
 
             </LinearLayout>
@@ -161,7 +162,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/fermer"
                 android:textSize="12sp"
-                android:textColor="@color/red_primary"
+                android:textColor="@color/refonte_action_critique"
                 android:minWidth="0dp"
                 android:paddingHorizontal="8dp" />
 

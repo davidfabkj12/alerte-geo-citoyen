@@ -11,18 +11,14 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="64dp"
+        android:paddingTop="32dp"
         android:paddingBottom="32dp">
 
-        <!-- Logo / icône application -->
-        <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:src="@drawable/bell_24"
-            android:backgroundTint="@color/red_light"
-            android:background="@drawable/bg_icon_circle"
-            android:padding="12dp"
-            android:contentDescription="Logo Lushisure" />
+        <TextView
+            style="@style/TitreCitoyen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -52,7 +48,7 @@
             android:layout_marginTop="32dp"
             android:hint="@string/label_email"
             app:startIconDrawable="@drawable/envelope_24"
-            app:boxStrokeColor="@color/border"
+            app:boxStrokeColor="@color/refonte_champ"
             app:hintTextColor="@color/text_secondary"
             xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -76,7 +72,7 @@
             android:hint="@string/label_password"
             app:startIconDrawable="@drawable/lock_24"
             app:endIconMode="password_toggle"
-            app:boxStrokeColor="@color/border"
+            app:boxStrokeColor="@color/refonte_champ"
             app:hintTextColor="@color/text_secondary"
             xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -99,8 +95,8 @@
             android:text="@string/btn_login"
             android:textSize="16sp"
             android:textColor="@color/white"
-            android:backgroundTint="@color/red_primary"
-            app:cornerRadius="10dp"
+            android:backgroundTint="@color/refonte_sarcelle"
+            app:cornerRadius="16dp"
             xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         <!-- Indicateur de chargement -->
@@ -111,7 +107,7 @@
             android:layout_gravity="center"
             android:layout_marginTop="16dp"
             android:visibility="gone"
-            android:indeterminateTint="@color/red_primary" />
+            android:indeterminateTint="@color/refonte_selection" />
 
         <!-- Message d'erreur -->
         <TextView
@@ -120,7 +116,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:textSize="13sp"
-            android:textColor="@color/red_primary"
+            android:textColor="@color/refonte_action_critique"
             android:visibility="gone" />
 
         <!-- Lien inscription -->
