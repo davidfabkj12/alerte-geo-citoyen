@@ -24,13 +24,13 @@ object StatutAlerteUi {
 
     @ColorRes
     fun couleur(statut: String): Int = when (statut) {
-        "en_attente" -> R.color.status_waiting
+        "en_attente" -> R.color.avertissement_texte
         "en_cours"   -> R.color.status_active
         "en_route"   -> R.color.status_enroute
         "sur_place"  -> R.color.status_onsite
         "cloture"    -> R.color.status_closed
         "annulee"    -> R.color.status_closed
-        else         -> R.color.status_waiting
+        else         -> R.color.avertissement_texte
     }
 
     /** Fond clair assorti pour les pastilles de statut (chip doux : fond pâle + texte [couleur]). */

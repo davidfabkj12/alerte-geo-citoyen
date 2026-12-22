@@ -19,7 +19,7 @@ class StatutAlerteUiTest {
     @Test
     fun `statut inconnu retombe sur en attente`() {
         assertEquals(R.string.statut_en_attente, StatutAlerteUi.libelle("zzz"))
-        assertEquals(R.color.status_waiting, StatutAlerteUi.couleur("zzz"))
+        assertEquals(R.color.avertissement_texte, StatutAlerteUi.couleur("zzz"))
     }
 
     @Test
