@@ -6,6 +6,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.view.accessibility.AccessibilityManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -38,14 +41,19 @@ object NotificationHelper {
     }
 
     /** Le SOS mis en attente (pas de réseau) vient d'être reçu par le serveur. */
-    fun notifierSosEnvoye(context: Context) =
-        notifierSos(context, context.getString(R.string.sos_envoye_titre), context.getString(R.string.sos_envoye_texte))
+    fun notifierSosEnvoye(context: Context) {
+        // Ne pas couvrir la lecture du statut à l’écran avec la sonnerie.
+        val lecture = context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+        val premierPlan = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        notifierSos(context, context.getString(R.string.sos_envoye_titre),
+            context.getString(R.string.sos_envoye_texte), silencieux = lecture && premierPlan)
+    }
 
     /** Le SOS en attente a été refusé par le serveur (ex. une autre alerte est déjà active). */
     fun notifierSosEchec(context: Context, message: String) =
         notifierSos(context, context.getString(R.string.sos_echec_titre), message)
 
-    private fun notifierSos(context: Context, titre: String, texte: String) {
+    private fun notifierSos(context: Context, titre: String, texte: String, silencieux: Boolean = false) {
         creerCanal(context)
         val pending = PendingIntent.getActivity(
             context, ID_NOTIF_SOS,
@@ -56,6 +64,7 @@ object NotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CANAL_PROCHES)
             .setSmallIcon(R.drawable.ic_notif_alerte)
+            .setSilent(silencieux)
             .setContentTitle(titre)
             .setContentText(texte)
             .setStyle(NotificationCompat.BigTextStyle().bigText(texte))

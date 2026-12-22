@@ -234,7 +234,13 @@ class AlerteFragment : Fragment() {
             majBoutonSos()
         }
 
+        var envoiEnCours = false
         viewModel.uiState.observe(viewLifecycleOwner) { state ->
+            val nouvelEnvoiDiffere = envoiEnCours && state is AlerteUiState.EnAttenteReseau
+            envoiEnCours = state is AlerteUiState.Loading
+            if (state !is AlerteUiState.EnAttenteReseau) {
+                binding.tvAlerteStatut.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
             val statutVisible = binding.cardStatut.visibility == View.VISIBLE
             // Titre et bouton par défaut ; un échec d'envoi les remplace.
             binding.tvTitreStatut.setText(R.string.titre_alerte_en_cours)
@@ -307,6 +313,12 @@ class AlerteFragment : Fragment() {
                     // Une seule alerte à la fois : pas de nouveau SOS tant que celle-ci
                     // n'est pas partie (ou annulée).
                     sosAutoriseParAlerte = false
+                    // Laisser le focus lire ce premier résultat une seule fois.
+                    // Au retour sur cet écran, ne pas déplacer le focus.
+                    if (nouvelEnvoiDiffere) {
+                        binding.tvAlerteStatut.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+                        ciblerStatutApresRendu()
+                    }
                     binding.cardStatut.visibility = View.VISIBLE
                     binding.tvAlerteStatut.text = getString(R.string.sos_en_attente_reseau)
                     binding.tvAlerteStatut.setTextColor(
@@ -350,20 +362,35 @@ class AlerteFragment : Fragment() {
         }
     }
 
+    // Lire le résultat complet après le rendu, quand le bouton d’origine
+    // a disparu ou ne permet plus d’agir.
+    private fun ciblerStatutApresRendu() {
+        val texte = binding.tvAlerteStatut
+        texte.doOnPreDraw {
+            texte.post {
+                if (isResumed && texte.isShown && texte.hasWindowFocus()) {
+                    texte.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+                }
+            }
+        }
+    }
+
     /** Affiche le statut courant de l'alerte (poussé en temps réel par le backend). */
     private fun afficherStatutTempsReel(statut: String) {
         binding.cardStatut.visibility = View.VISIBLE
         val dialogue = confirmationAnnulation?.takeIf { it.isShowing && statut != "en_attente" }
         val texte = binding.tvAlerteStatut
-        if (dialogue != null) {
+        if (dialogue == null) {
+            texte.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        } else {
             // Le focus lira ce changement à la fermeture. Éviter une seconde
             // lecture par la région dynamique pendant la mise à jour.
             texte.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         }
         val libelle = getString(StatutAlerteUi.libelle(statut))
         binding.tvAlerteStatut.text = when (statut) {
-            "en_attente" -> "Alerte envoyée - en attente de prise en charge"
-            "en_cours"  -> "Un secouriste a pris en charge votre alerte"
+            "en_attente" -> getString(R.string.sos_attente_secouriste)
+            "en_cours"  -> getString(R.string.sos_accepte)
             "en_route"  -> "Le secouriste est en route"
             "sur_place" -> "Le secouriste est sur place"
             "cloture"   -> "Alerte clôturée - intervention terminée"
@@ -387,16 +414,7 @@ class AlerteFragment : Fragment() {
             // Prise en charge pendant que la confirmation est ouverte : elle n'a plus d'objet.
             if (dialogue != null) {
                 dialogue.dismiss()
-                // Le bouton d'origine a disparu. Cibler le statut complet après
-                // le rendu de la carte, y compris le nom de l'organisation.
-                texte.doOnPreDraw {
-                    texte.post {
-                        texte.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-                        if (isResumed && texte.isShown && texte.hasWindowFocus()) {
-                            texte.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
-                        }
-                    }
-                }
+                ciblerStatutApresRendu()
             }
             if (statut == "en_cours" || statut == "en_route" || statut == "sur_place") {
                 binding.tvAnnulerInfo.visibility = View.VISIBLE
