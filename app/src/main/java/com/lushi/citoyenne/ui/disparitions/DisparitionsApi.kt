@@ -4,10 +4,12 @@ import android.content.Context
 import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.SessionExpiryInterceptor
+import okhttp3.ConnectionPool
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody
 import retrofit2.http.*
+import java.util.concurrent.TimeUnit
 
 data class Reponse<T>(val data: T)
 data class Ville(val id: String, val nom: String)
@@ -37,8 +39,11 @@ interface DisparitionsApi {
 
     companion object {
         // Aucun journal HTTP, même en debug. Ne jamais rejouer un envoi de portrait.
-        private val client = OkHttpClient.Builder()
+        // Sans nouvelle tentative, une connexion inactive déjà fermée par le serveur ferait
+        // échouer la requête suivante : aucune connexion n'est gardée en réserve.
+        internal val client = OkHttpClient.Builder()
             .retryOnConnectionFailure(false).followRedirects(false)
+            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
             .addInterceptor(SessionExpiryInterceptor()).build()
 
         fun ouvrir(context: Context): DisparitionsApi {
