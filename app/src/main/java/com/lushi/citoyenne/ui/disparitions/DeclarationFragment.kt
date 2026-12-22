@@ -94,7 +94,7 @@ class DeclarationFragment : Fragment(R.layout.fragment_declaration) {
                 apercu(b)
                 modele.message.value = "Portrait sélectionné."
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { modele.message.value = "Choisissez une image JPEG ou PNG lisible, 5 Mio et 50 mégapixels maximum." }
+            catch (_: Exception) { modele.message.value = getString(R.string.disparition_portrait_illisible) }
             finally {
                 b.envoyer.isEnabled = true
                 b.photo.isEnabled = true
@@ -124,7 +124,7 @@ class DeclarationFragment : Fragment(R.layout.fragment_declaration) {
         b.photo.setOnClickListener { photo.launch(arrayOf("image/jpeg", "image/png")) }
         viewLifecycleOwner.lifecycleScope.launch { apercu(b) }
         modele.ville?.let { b.villeSignalement.text = "Ville · " + it.nom }
-        modele.date?.let { b.dateDisparition.text = local.format(it) }
+        modele.date?.let { b.dateDisparition.text = getString(R.string.disparition_date, local.format(it)) }
         b.villeSignalement.setOnClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 b.villeSignalement.isEnabled = false
@@ -148,7 +148,7 @@ class DeclarationFragment : Fragment(R.layout.fragment_declaration) {
                     c.clear()
                     c.set(an, mois, jour, heure, minute)
                     modele.date = c.time
-                    b.dateDisparition.text = local.format(c.time)
+                    b.dateDisparition.text = getString(R.string.disparition_date, local.format(c.time))
                 }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show()
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).apply {
                 datePicker.maxDate = System.currentTimeMillis()
@@ -194,7 +194,8 @@ class DeclarationFragment : Fragment(R.layout.fragment_declaration) {
                 "disparition_at" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(date!!))
             val effet = if (age!! < 18) "La fiche du mineur sera visible immédiatement, avec la mention non vérifiée."
                 else "La fiche attendra la validation avant diffusion."
-            MaterialAlertDialogBuilder(requireContext()).setTitle("Envoyer à " + ville.nom + " ?")
+            val titre = if (age < 18) R.string.disparition_envoi_mineur else R.string.disparition_envoi_adulte
+            MaterialAlertDialogBuilder(requireContext()).setTitle(getString(titre, ville.nom))
                 .setMessage("${champs["prenom"]}, ${ageAffiche(age)} · ${local.format(date)}\n${effet}")
                 .setNegativeButton("Corriger", null).setPositiveButton("Envoyer") { _, _ ->
                     modele.envoyer(api, formulaire(champs, portrait!!))

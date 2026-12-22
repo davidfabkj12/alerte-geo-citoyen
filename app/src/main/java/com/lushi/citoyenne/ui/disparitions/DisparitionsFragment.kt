@@ -181,7 +181,8 @@ class DisparitionsFragment : Fragment(R.layout.fragment_disparitions) {
                 contenu.ligne("${f.prenom} · ${ageAffiche(f.age)}", true)
                 val date = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSX", Locale.US).parse(f.disparition_at)
                 contenu.ligne("Dernier lieu connu · ${f.dernier_lieu}")
-                contenu.ligne(SimpleDateFormat("dd/MM/yyyy à HH:mm", Locale.FRANCE).format(date!!))
+                contenu.ligne(getString(R.string.disparition_date,
+                    SimpleDateFormat("dd/MM/yyyy à HH:mm", Locale.FRANCE).format(date!!)))
                 contenu.ligne(f.signalement)
                 val photo = ImageView(ctx).apply { contentDescription = "Portrait de " + f.prenom; adjustViewBounds = true }
                 contenu.addView(photo, -1, (220 * resources.displayMetrics.density).toInt())

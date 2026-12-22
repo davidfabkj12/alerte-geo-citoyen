@@ -114,6 +114,56 @@ class DisparitionsParcoursTest {
         }
     }
 
+    /** TalkBack lit le titre d'une fenêtre à son ouverture, pas son message : le titre dit si la fiche part tout de suite. */
+    @Test fun titreDeVerificationSelonLAge() {
+        val instr = InstrumentationRegistry.getInstrumentation()
+        val contexte = instr.targetContext
+        val session = TokenManager(contexte)
+        val avant = session.getToken()
+        session.saveToken("test-local")
+        ServeurSimule.oublier()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { it.findViewById<BottomNavigationView>(R.id.bottom_nav).selectedItemId = R.id.nav_disparitions }
+                attendre(scenario) { it.findViewById<View>(R.id.declarer)?.isShown == true }
+                scenario.onActivity { it.findViewById<View>(R.id.declarer).performClick() }
+                attendre(scenario) { it.findViewById<View>(R.id.envoyer)?.isShown == true }
+                fun titre(age: String): String {
+                    var texte = ""
+                    scenario.onActivity { a ->
+                        val nav = a.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+                        val fragment = nav.childFragmentManager.primaryNavigationFragment!!
+                        val modele = ViewModelProvider(fragment)[DeclarationModele::class.java]
+                        modele.ville = Ville("ville", "Ville test")
+                        modele.date = Date(1000000)
+                        modele.portrait = byteArrayOf(1, 2, 3)
+                        a.findViewById<EditText>(R.id.prenom).setText("Noa")
+                        a.findViewById<EditText>(R.id.age).setText(age)
+                        a.findViewById<EditText>(R.id.dernier_lieu).setText("Gare")
+                        a.findViewById<EditText>(R.id.signalement).setText("Veste")
+                        a.findViewById<EditText>(R.id.telephone_famille).setText("000000000")
+                        a.findViewById<View>(R.id.envoyer).performClick()
+                    }
+                    instr.waitForIdleSync()
+                    scenario.onActivity {
+                        val fenetre = android.view.inspector.WindowInspector.getGlobalWindowViews().single {
+                            it.findViewById<View>(android.R.id.button2) != null
+                        }
+                        texte = fenetre.findViewById<TextView>(androidx.appcompat.R.id.alertTitle).text.toString()
+                        fenetre.findViewById<View>(android.R.id.button2).performClick()
+                    }
+                    instr.waitForIdleSync()
+                    return texte
+                }
+                assertEquals(contexte.getString(R.string.disparition_envoi_mineur, "Ville test"), titre("17"))
+                assertEquals(contexte.getString(R.string.disparition_envoi_adulte, "Ville test"), titre("18"))
+                assertEquals(0, ServeurSimule.requetes().count { it == "POST /api/disparitions" })
+            }
+        } finally {
+            if (avant == null) session.clear() else session.saveToken(avant)
+        }
+    }
+
     private fun attendre(scenario: ActivityScenario<MainActivity>, condition: (MainActivity) -> Boolean) {
         repeat(80) {
             var ok = false
