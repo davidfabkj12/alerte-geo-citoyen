@@ -97,6 +97,36 @@ class MainNavigationTest {
     }
 
     @Test
+    fun chaque_onglet_affiche_son_libelle_entier_sous_son_icone() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            attendreVueVisible(scenario, R.id.bottom_nav)
+            scenario.onActivity { a ->
+                val barre = a.findViewById<BottomNavigationView>(R.id.bottom_nav)
+                for (i in 0 until barre.menu.size()) {
+                    val item = barre.menu.getItem(i)
+                    val onglet = barre.findViewById<View>(item.itemId)
+                    val libelle = listOf(
+                        com.google.android.material.R.id.navigation_bar_item_small_label_view,
+                        com.google.android.material.R.id.navigation_bar_item_large_label_view
+                    ).map { onglet.findViewById<android.widget.TextView>(it) }.single { it.isShown }
+                    assertEquals(item.title.toString(), libelle.text.toString())
+                    assertEquals("${item.title} coupé", 0, libelle.layout.getEllipsisCount(0))
+                    val icone = onglet.findViewById<View>(
+                        com.google.android.material.R.id.navigation_bar_item_icon_container
+                    )
+                    val (basIcone, hautLibelle) = IntArray(2).let { p ->
+                        icone.getLocationInWindow(p)
+                        val bas = p[1] + icone.height
+                        libelle.getLocationInWindow(p)
+                        bas to p[1]
+                    }
+                    assertTrue("${item.title} chevauche son icône", hautLibelle >= basIcone)
+                }
+            }
+        }
+    }
+
+    @Test
     fun navigation_entre_les_onglets() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             choisirOnglet(scenario, R.id.nav_carte)

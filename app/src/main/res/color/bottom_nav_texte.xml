@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le libellé est posé sur la barre, hors de la pastille menthe de l'icône :
+     il suit donc la couleur de sélection du thème, claire en mode sombre. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/refonte_selection" android:state_checked="true" />
+    <item android:color="@color/text_secondary" />
+</selector>

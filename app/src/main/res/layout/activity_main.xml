@@ -45,12 +45,14 @@
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="64dp"
         android:background="@color/surface"
         app:itemActiveIndicatorStyle="@style/IndicateurCitoyen"
         app:itemIconTint="@drawable/bottom_nav_tint"
-        app:itemTextColor="@drawable/bottom_nav_tint"
-        app:labelVisibilityMode="unlabeled"
+        app:itemTextAppearanceActive="@style/LibelleOnglet"
+        app:itemTextAppearanceActiveBoldEnabled="false"
+        app:itemTextAppearanceInactive="@style/LibelleOnglet"
+        app:itemTextColor="@color/bottom_nav_texte"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 
 </LinearLayout>

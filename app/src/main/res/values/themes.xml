@@ -61,6 +61,11 @@
         <item name="android:drawableStart">@drawable/refonte_signature</item>
         <item name="android:drawablePadding">12dp</item>
     </style>
+    <!-- Cinq onglets : texte resserré pour garder « Disparitions » entier sur petit écran. -->
+    <style name="LibelleOnglet" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
     <style name="IndicateurCitoyen" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/refonte_menthe</item>
     </style>
