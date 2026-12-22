@@ -19,8 +19,12 @@
     <color name="green_light">#143226</color>
     <color name="status_waiting_bg">#3A2E12</color>
     <color name="avertissement_texte">#FFD180</color>
+    <color name="status_active">#FF9C92</color>
     <color name="status_active_bg">#3A1F1C</color>
+    <color name="status_enroute">#8CC8F0</color>
     <color name="status_enroute_bg">#15293A</color>
+    <color name="status_onsite">#7BE0A3</color>
     <color name="status_onsite_bg">#143226</color>
+    <color name="status_closed">#B4BFC7</color>
     <color name="status_closed_bg">#262B32</color>
 </resources>

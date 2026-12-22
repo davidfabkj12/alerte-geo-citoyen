@@ -23,7 +23,7 @@ object StatutProcheUi {
         "accepte" -> R.color.green_confirm
         "refuse"  -> R.color.status_closed
         "revoque" -> R.color.status_closed
-        else      -> R.color.status_waiting
+        else      -> R.color.avertissement_texte
     }
 
     /** Fond clair assorti pour les pastilles douces (fond pâle + texte [couleur]). */

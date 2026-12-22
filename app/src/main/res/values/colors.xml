@@ -6,16 +6,17 @@
     <color name="red_dark">#922B21</color>
     <color name="red_light">#FADBD8</color>
 
-    <!-- Statuts alertes -->
+    <!-- Statuts alertes : texte sur son fond _bg, contraste supérieur à 4,5:1.
+         « En attente » s'écrit en avertissement_texte ; status_waiting colore le marqueur. -->
     <color name="status_waiting">#F39C12</color>
     <color name="status_waiting_bg">#FEF9E7</color>
-    <color name="status_active">#E74C3C</color>
+    <color name="status_active">#A93226</color>
     <color name="status_active_bg">#FDEDEC</color>
-    <color name="status_enroute">#2980B9</color>
+    <color name="status_enroute">#1F618D</color>
     <color name="status_enroute_bg">#EBF5FB</color>
-    <color name="status_onsite">#27AE60</color>
+    <color name="status_onsite">#1B6B3C</color>
     <color name="status_onsite_bg">#EAFAF1</color>
-    <color name="status_closed">#7F8C8D</color>
+    <color name="status_closed">#56636A</color>
     <color name="status_closed_bg">#F2F3F4</color>
 
     <!-- Texte d'avertissement lisible sur status_waiting_bg (contraste supérieur à 7:1) -->
