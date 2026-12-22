@@ -33,4 +33,6 @@
         android:name="com.lushi.citoyenne.ui.profil.ProfilFragment"
         android:label="Profil" />
 
+    <fragment android:id="@+id/nav_disparitions" android:name="com.lushi.citoyenne.ui.disparitions.DisparitionsFragment" android:label="@string/disparitions" />
+    <fragment android:id="@+id/declaration" android:name="com.lushi.citoyenne.ui.disparitions.DeclarationFragment" android:label="@string/declarer_disparition" />
 </navigation>

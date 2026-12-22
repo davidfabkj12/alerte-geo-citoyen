@@ -16,6 +16,7 @@ import kotlin.concurrent.thread
  */
 object ServeurSimule {
 
+    @Volatile var reponse: ((RecordedRequest) -> MockResponse?)? = null
     private val serveur = MockWebServer()
     private val recues = CopyOnWriteArrayList<String>()
 
@@ -27,6 +28,7 @@ object ServeurSimule {
         serveur.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 recues += "${request.method} ${request.path}"
+                reponse?.invoke(request)?.let { return it }
                 return MockResponse()
                     .setResponseCode(503)
                     .setHeader("Content-Type", "application/json")

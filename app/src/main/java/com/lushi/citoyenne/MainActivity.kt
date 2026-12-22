@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.lushi.citoyenne.data.local.TokenManager
+import com.lushi.citoyenne.ui.disparitions.NotificationsDisparitions
 import com.lushi.citoyenne.data.network.ApiClient
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.network.MqttManager
@@ -49,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         // La recherche de proches est une page plein écran : on masque la barre du bas.
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNav.visibility =
-                if (destination.id == R.id.nav_recherche_proche) View.GONE else View.VISIBLE
+                if (destination.id == R.id.nav_recherche_proche || destination.id == R.id.declaration) View.GONE else View.VISIBLE
         }
 
         // Edge-to-edge (targetSdk 35) : on repousse le contenu sous la barre de statut
@@ -89,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         connecterTempsReel()
 
         demanderPermissionNotifications()
+        NotificationsDisparitions.synchroniser(this)
         gererIntent(intent)
     }
 
@@ -120,6 +122,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Ouvre l'onglet Carte si l'app a été lancée via une notification d'alerte d'un proche. */
     private fun gererIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("disparitions", false) == true) {
+            intent.removeExtra("disparitions")
+            binding.bottomNav.selectedItemId = R.id.nav_disparitions
+        }
         if (intent?.getBooleanExtra(EXTRA_OUVRIR_CARTE, false) == true) {
             binding.bottomNav.selectedItemId = R.id.nav_carte
         }
@@ -143,6 +149,7 @@ class MainActivity : AppCompatActivity() {
     private fun deconnecterSession() {
         MqttManager.deconnecter()
         TokenManager(this).clear()
+        NotificationsDisparitions.synchroniser(this, effacer = true)
         Toast.makeText(this, R.string.session_expiree, Toast.LENGTH_LONG).show()
         startActivity(
             Intent(this, LoginActivity::class.java)

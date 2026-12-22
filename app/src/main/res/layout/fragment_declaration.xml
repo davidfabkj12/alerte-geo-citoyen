@@ -1,0 +1,32 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/background" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="18dp">
+        <com.google.android.material.button.MaterialButton android:id="@+id/retour" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Retour aux disparitions" android:minHeight="56dp" style="@style/Widget.Material3.Button.OutlinedButton" />
+        <TextView android:id="@+id/titre_declaration" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/declarer_disparition" android:textColor="@color/text_primary" android:textSize="24sp" android:textStyle="bold" android:accessibilityHeading="true" android:paddingVertical="8dp" />
+        <TextView android:id="@+id/explication" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Avant 18 ans, la fiche sera visible immédiatement sans vérification. Pour un adulte, elle attendra la validation." android:textColor="@color/text_primary" android:textSize="16sp" android:accessibilityLiveRegion="polite" android:paddingVertical="8dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/ville_signalement" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Choisir la ville de disparition" android:minHeight="56dp" style="@style/Widget.Material3.Button.OutlinedButton" />
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Prénom uniquement" android:layout_marginVertical="6dp">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/prenom" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPersonName" android:maxLength="100" android:importantForAutofill="no" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Âge à la disparition, en années" android:layout_marginVertical="6dp">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/age" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="3" android:importantForAutofill="no" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Dernier lieu connu" android:layout_marginVertical="6dp">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/dernier_lieu" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textCapSentences" android:maxLength="500" android:importantForAutofill="no" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/date_disparition" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Choisir la date et l’heure locales" android:minHeight="56dp" style="@style/Widget.Material3.Button.OutlinedButton" />
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Description et vêtements" android:layout_marginVertical="6dp">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/signalement" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textMultiLine|textCapSentences" android:maxLength="2000" android:importantForAutofill="no" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Numéro familial à confirmer" android:layout_marginVertical="6dp">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/telephone_famille" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="phone" android:maxLength="16" android:importantForAutofill="no" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:id="@+id/contact" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ce numéro sera visible dans la ville après confirmation par un validateur." android:textColor="@color/text_primary" android:textSize="16sp" android:accessibilityLiveRegion="polite" android:paddingVertical="8dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Choisir un portrait JPEG ou PNG · 5 Mio max." android:minHeight="56dp" style="@style/Widget.Material3.Button.OutlinedButton" />
+        <ImageView android:id="@+id/apercu" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxHeight="200dp" android:adjustViewBounds="true" android:contentDescription="Aperçu du portrait choisi" />
+        <TextView android:id="@+id/statut_envoi" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="" android:textColor="@color/text_primary" android:textSize="16sp" android:accessibilityLiveRegion="polite" android:paddingVertical="8dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/envoyer" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Vérifier et envoyer" android:minHeight="56dp"  />
+    </LinearLayout>
+</ScrollView>
