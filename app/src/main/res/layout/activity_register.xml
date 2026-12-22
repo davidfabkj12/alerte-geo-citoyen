@@ -54,7 +54,7 @@
             app:boxStrokeColor="@color/border"
             app:hintTextColor="@color/text_secondary">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.lushi.citoyenne.ui.common.ChampSaisie
                 android:id="@+id/et_nom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -76,7 +76,7 @@
             app:boxStrokeColor="@color/border"
             app:hintTextColor="@color/text_secondary">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.lushi.citoyenne.ui.common.ChampSaisie
                 android:id="@+id/et_prenom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -98,7 +98,7 @@
             app:boxStrokeColor="@color/border"
             app:hintTextColor="@color/text_secondary">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.lushi.citoyenne.ui.common.ChampSaisie
                 android:id="@+id/et_telephone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -120,7 +120,7 @@
             app:boxStrokeColor="@color/border"
             app:hintTextColor="@color/text_secondary">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.lushi.citoyenne.ui.common.ChampSaisie
                 android:id="@+id/et_email"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -143,7 +143,7 @@
             app:boxStrokeColor="@color/border"
             app:hintTextColor="@color/text_secondary">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.lushi.citoyenne.ui.common.ChampSaisie
                 android:id="@+id/et_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
