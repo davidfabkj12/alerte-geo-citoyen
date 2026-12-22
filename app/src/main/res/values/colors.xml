@@ -34,14 +34,14 @@
 
     <!-- Typographie -->
     <color name="text_primary">#2C3E50</color>
-    <color name="text_secondary">#7F8C8D</color>
+    <color name="text_secondary">@color/refonte_secondaire</color>
     <color name="text_hint">#BDC3C7</color>
 
     <!-- Surfaces -->
     <color name="white">#FFFFFF</color>
-    <color name="background">#F8F9FA</color>
+    <color name="background">@color/refonte_fond</color>
     <color name="surface">#FFFFFF</color>
     <color name="divider">#ECEFF1</color>
-    <color name="border">#DDE1E7</color>
+    <color name="border">@color/refonte_contour</color>
 
 </resources>

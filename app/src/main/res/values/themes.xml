@@ -2,16 +2,16 @@
 <resources>
 
     <style name="Theme.Citoyenne" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/red_primary</item>
-        <item name="colorTertiary">@color/red_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/green_confirm</item>
+        <item name="colorPrimary">@color/refonte_selection</item>
+        <item name="colorTertiary">@color/refonte_selection</item>
+        <item name="colorOnPrimary">@color/refonte_sur_selection</item>
+        <item name="colorSecondary">@color/refonte_sarcelle</item>
         <item name="colorOnSecondary">@color/white</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="android:colorBackground">@color/background</item>
         <item name="colorOnBackground">@color/text_primary</item>
-        <item name="colorError">@color/red_primary</item>
+        <item name="colorError">@color/refonte_action_critique</item>
         <!-- <item name="android:fontFamily">@font/roboto</item> -->
         <item name="android:statusBarColor">@color/surface</item>
         <item name="android:windowLightStatusBar">true</item>
@@ -43,11 +43,25 @@
         <item name="cornerSize">24dp</item>
     </style>
 
-    <!-- Écran de démarrage (logo bouclier) — API 21+ via core-splashscreen. -->
+    <!-- Écran de démarrage (signature Lushisure) — API 21+ via core-splashscreen. -->
     <style name="Theme.Citoyenne.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/surface</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
+        <item name="windowSplashScreenBackground">@color/refonte_nuit</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lushisure</item>
         <item name="postSplashScreenTheme">@style/Theme.Citoyenne</item>
     </style>
 
+    <style name="TitreCitoyen">
+        <item name="android:background">@drawable/refonte_entete</item>
+        <item name="android:padding">18dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:drawableStart">@drawable/refonte_signature</item>
+        <item name="android:drawablePadding">12dp</item>
+    </style>
+    <style name="IndicateurCitoyen" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/refonte_menthe</item>
+    </style>
 </resources>

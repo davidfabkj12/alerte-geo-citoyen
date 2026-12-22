@@ -1,5 +1,7 @@
 package com.lushi.citoyenne
 
+import android.content.Context
+import android.content.Intent
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -45,9 +47,73 @@ class LoginActivityTest {
         )
     }
 
+    private val contexte get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun connexion() = ActivityScenario.launch<LoginActivity>(
+        Intent(contexte, LoginActivity::class.java)
+    )
+
+    private fun lancement() = ActivityScenario.launch<LoginActivity>(
+        Intent(contexte, LoginActivity::class.java)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+    )
+
+    private fun premiereOuverture(test: () -> Unit) {
+        val prefs = contexte.getSharedPreferences("LoginActivity", Context.MODE_PRIVATE)
+        val cle = "intro_terminee"
+        val avant = prefs.all[cle] as? Boolean
+        prefs.edit().remove(cle).apply()
+        try {
+            test()
+        } finally {
+            val editeur = prefs.edit()
+            if (avant == null) editeur.remove(cle) else editeur.putBoolean(cle, avant)
+            editeur.apply()
+        }
+    }
+
+    @Test
+    fun introduction_conserve_etape_et_ne_revient_pas_apres_fin() = premiereOuverture {
+        lancement().use { scenario ->
+            scenario.onActivity { a ->
+                assertEquals(a.getString(R.string.intro_titre_sos), a.findViewById<TextView>(R.id.titre).text)
+                a.findViewById<View>(R.id.suivant).performClick()
+            }
+            scenario.recreate()
+            scenario.onActivity { a ->
+                val titre = a.findViewById<TextView>(R.id.titre)
+                assertEquals(a.getString(R.string.intro_titre_suivi), titre.text)
+                a.onBackPressedDispatcher.onBackPressed()
+                assertEquals(a.getString(R.string.intro_titre_sos), titre.text)
+                val suite = a.findViewById<View>(R.id.suivant)
+                repeat(2) { suite.performClick() }
+                assertEquals(a.getString(R.string.intro_titre_ville), titre.text)
+                suite.performClick()
+                assertTrue(a.findViewById<View>(R.id.btn_login).isShown)
+            }
+        }
+        lancement().use { scenario ->
+            scenario.onActivity { assertTrue(it.findViewById<View>(R.id.btn_login).isShown) }
+        }
+    }
+
+    @Test
+    fun passer_ouvre_la_connexion_et_memorise_le_choix() = premiereOuverture {
+        lancement().use { scenario ->
+            scenario.onActivity { a ->
+                a.findViewById<View>(R.id.passer).performClick()
+                assertTrue(a.findViewById<View>(R.id.btn_login).isShown)
+            }
+        }
+        lancement().use { scenario ->
+            scenario.onActivity { assertTrue(it.findViewById<View>(R.id.btn_login).isShown) }
+        }
+    }
+
     @Test
     fun champs_vides_affiche_une_erreur() {
-        ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
+        connexion().use { scenario ->
             scenario.onActivity { it.findViewById<View>(R.id.btn_login).performClick() }
             attendreUiStable()
 
@@ -61,7 +127,7 @@ class LoginActivityTest {
 
     @Test
     fun email_seul_renseigne_affiche_encore_l_erreur() {
-        ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
+        connexion().use { scenario ->
             scenario.onActivity { a ->
                 a.findViewById<EditText>(R.id.et_email).setText("citoyen@alerte.cd")
                 a.findViewById<View>(R.id.btn_login).performClick()

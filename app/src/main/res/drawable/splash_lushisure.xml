@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône de démarrage au gabarit Android : 288 dp, dont seul le disque central de 192 dp
+     est visible. Le symbole de refonte_signature y occupe 135 dp pour ne pas être rogné. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="3.75"
+        android:scaleY="3.75"
+        android:translateX="76.5"
+        android:translateY="76.5">
+        <path
+            android:fillColor="@color/refonte_menthe"
+            android:pathData="M11,0 H25 Q36,0 36,11 V25 Q36,36 25,36 H11 Q0,36 0,25 V11 Q0,0 11,0 Z" />
+        <path
+            android:strokeColor="@color/refonte_nuit"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3"
+            android:pathData="M5,18 H12 L16,8 L21,28 L25,18 H31" />
+    </group>
+</vector>

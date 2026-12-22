@@ -12,17 +12,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="32dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
         android:paddingBottom="32dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <TextView style="@style/TitreCitoyen"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/profil_titre"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="@color/text_primary" />
+            android:text="@string/profil_titre" />
 
         <!-- Carte identité -->
         <com.google.android.material.card.MaterialCardView
@@ -54,7 +51,7 @@
                         android:layout_height="56dp"
                         android:background="@drawable/bg_avatar"
                         android:gravity="center"
-                        android:textColor="@color/red_primary"
+                        android:textColor="@color/refonte_selection"
                         android:textSize="20sp"
                         android:textStyle="bold"
                         tools:text="AF" />
@@ -83,13 +80,13 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:background="@drawable/bg_pill_statut"
-                            android:backgroundTint="@color/red_light"
+                            android:backgroundTint="@color/green_light"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="3dp"
                             android:text="@string/profil_role_citoyen"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            android:textColor="@color/red_primary" />
+                            android:textColor="@color/refonte_selection" />
 
                     </LinearLayout>
 
@@ -183,7 +180,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="20dp"
-            android:indeterminateTint="@color/red_primary"
+            android:indeterminateTint="@color/refonte_selection"
             android:visibility="gone" />
 
         <TextView
@@ -244,8 +241,8 @@
             android:layout_marginTop="28dp"
             android:text="@string/btn_deconnexion"
             android:textSize="15sp"
-            android:textColor="@color/red_primary"
-            app:strokeColor="@color/red_primary" />
+            android:textColor="@color/refonte_action_critique"
+            app:strokeColor="@color/refonte_action_critique" />
 
     </LinearLayout>
 
