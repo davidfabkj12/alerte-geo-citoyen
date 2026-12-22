@@ -321,9 +321,6 @@ class AlerteFragment : Fragment() {
                     }
                     binding.cardStatut.visibility = View.VISIBLE
                     binding.tvAlerteStatut.text = getString(R.string.sos_en_attente_reseau)
-                    binding.tvAlerteStatut.setTextColor(
-                        ContextCompat.getColor(requireContext(), R.color.status_waiting)
-                    )
                     binding.btnAnnuler.visibility = View.VISIBLE
                     binding.btnAnnuler.isEnabled = true
                     binding.tvAnnulerInfo.visibility = View.GONE
@@ -397,9 +394,6 @@ class AlerteFragment : Fragment() {
             "annulee"   -> "Alerte annulée"
             else        -> libelle
         }
-        binding.tvAlerteStatut.setTextColor(
-            ContextCompat.getColor(requireContext(), StatutAlerteUi.couleur(statut))
-        )
 
         // Un secouriste a pris l'alerte (ou elle est terminée) : plus d'escalade.
         if (statut != "en_attente") afficherEscalade(false)
@@ -594,8 +588,6 @@ class AlerteFragment : Fragment() {
         binding.btnAnnuler.visibility = View.VISIBLE
         binding.btnAnnuler.isEnabled = true
         binding.tvAlerteStatut.text = message
-        // Couleur du texte courant : celle de l'état précédent (orange) manquait de contraste.
-        binding.tvAlerteStatut.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_primary))
         binding.cardStatut.visibility = View.VISIBLE
         // Envoi impossible (souvent : pas de données) : proposer le SMS si un
         // numéro de secours est configuré et qu'on a une position à transmettre.

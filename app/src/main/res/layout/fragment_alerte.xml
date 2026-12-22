@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="@color/refonte_fond">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -14,8 +14,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="32dp"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
             android:paddingBottom="32dp">
 
             <!-- En-tête -->
@@ -23,7 +23,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:background="@drawable/refonte_entete"
+                android:padding="14dp"
                 android:gravity="center_vertical">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/refonte_signature" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -37,7 +46,7 @@
                         android:text="@string/alerte_g_o"
                         android:textSize="22sp"
                         android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="@color/white" />
 
                     <LinearLayout
                         android:id="@+id/layout_mqtt_status"
@@ -61,7 +70,7 @@
                             android:layout_marginStart="6dp"
                             android:text="@string/mqtt_disconnected"
                             android:textSize="12sp"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="@color/refonte_menthe" />
 
                     </LinearLayout>
 
@@ -69,25 +78,158 @@
 
                 <ImageView
                     android:id="@+id/iv_profil"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:src="@drawable/user_24"
-                    android:background="@drawable/bg_icon_circle"
+                    android:background="@drawable/refonte_profil"
+                    app:tint="@color/refonte_nuit"
                     android:padding="10dp"
                     android:contentDescription="@string/profil" />
 
             </LinearLayout>
 
-            <!-- Card GPS -->
-            <androidx.cardview.widget.CardView
+            <!-- Card statut alerte -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_statut"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                app:cardCornerRadius="10dp"
+                android:layout_marginTop="14dp"
+                android:visibility="gone"
+                app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/surface"
                 app:strokeWidth="1dp"
-                app:strokeColor="@color/border">
+                app:strokeColor="@color/refonte_contour">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/tv_titre_statut"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/titre_alerte_en_cours"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_primary" />
+
+                    <TextView
+                        android:id="@+id/tv_alerte_statut"
+                        android:accessibilityLiveRegion="polite"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textSize="16sp"
+                        android:textColor="@color/text_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_annuler"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/annuler_l_alerte"
+                        android:textSize="14sp"
+                        app:strokeColor="@color/refonte_action_critique"
+                        android:textColor="@color/refonte_action_critique"
+                        app:cornerRadius="14dp" />
+
+                    <!-- Affiché à la place du bouton dès que l'alerte est prise en charge -->
+                    <TextView
+                        android:id="@+id/tv_annuler_info"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:text="@string/annuler_pris_en_charge_info"
+                        android:textSize="12sp"
+                        android:textColor="@color/refonte_secondaire" />
+
+                    <!-- Aucun secouriste disponible : message + numéros d'urgence (configurés
+                         côté serveur, boutons ajoutés par le code) -->
+                    <LinearLayout
+                        android:id="@+id/layout_escalade"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/escalade_message"
+                            android:textSize="13sp"
+                            android:textColor="@color/refonte_action_critique" />
+
+                        <TextView
+                            android:id="@+id/tv_escalade_appeler"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:visibility="gone"
+                            android:text="@string/escalade_appeler"
+                            android:textSize="12sp"
+                            android:textColor="@color/refonte_secondaire" />
+
+                        <LinearLayout
+                            android:id="@+id/layout_numeros_urgence"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+
+                    <!-- Repli quand l'envoi par Internet échoue (numéro configuré au build) -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_sms_secours"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:text="@string/envoyer_par_sms"
+                        android:textSize="14sp"
+                        app:strokeColor="@color/refonte_action_critique"
+                        android:textColor="@color/refonte_action_critique"
+                        app:cornerRadius="14dp" />
+
+                    <!-- Appeler le secouriste : visible une fois l'alerte prise en charge -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_appeler_secouriste"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone"
+                        android:text="@string/appeler_le_secouriste"
+                        android:textSize="14sp"
+                        android:textColor="@color/white"
+                        app:icon="@drawable/phone"
+                        app:iconSize="18dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/white"
+                        app:backgroundTint="@color/refonte_sarcelle"
+                        app:cornerRadius="14dp" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card GPS -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/surface"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/refonte_contour">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -106,7 +248,7 @@
                             android:layout_height="20dp"
                             android:src="@drawable/map_pin"
                             android:contentDescription="@string/gps"
-                            app:tint="@color/text_secondary" />
+                            app:tint="@color/refonte_secondaire" />
 
                         <TextView
                             android:id="@+id/tv_gps_status"
@@ -116,13 +258,13 @@
                             android:layout_marginStart="10dp"
                             android:text="@string/label_gps_searching"
                             android:textSize="14sp"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="@color/refonte_secondaire" />
 
                         <ProgressBar
                             android:id="@+id/progress_gps"
                             android:layout_width="18dp"
                             android:layout_height="18dp"
-                            android:indeterminateTint="@color/text_secondary" />
+                            android:indeterminateTint="@color/refonte_secondaire" />
 
                     </LinearLayout>
 
@@ -149,7 +291,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/loc_sans_position_appeler"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="@color/refonte_secondaire"
                             android:textSize="13sp" />
 
                         <LinearLayout
@@ -161,17 +303,18 @@
 
                 </LinearLayout>
 
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Type d'incident -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="14dp"
                 android:layout_marginBottom="10dp"
                 android:text="@string/label_type_incident"
+                android:textStyle="bold"
                 android:textSize="14sp"
-                android:textColor="@color/text_secondary" />
+                android:textColor="@color/refonte_secondaire" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -194,7 +337,11 @@
                         android:minHeight="64dp"
                         android:layout_weight="1"
                         android:text="@string/incident_medical"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
+                        android:textColor="@color/incident_texte"
+                        app:iconTint="@color/incident_texte"
+                        app:backgroundTint="@color/incident_fond"
+                        app:strokeColor="@color/refonte_contour"
                         android:paddingHorizontal="2dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -202,7 +349,7 @@
                         app:iconSize="22dp"
                         app:iconGravity="top"
                         app:iconPadding="2dp"
-                        app:cornerRadius="8dp" />
+                        app:cornerRadius="14dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_securite"
@@ -212,7 +359,11 @@
                         android:minHeight="64dp"
                         android:layout_weight="1"
                         android:text="@string/incident_securite"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
+                        android:textColor="@color/incident_texte"
+                        app:iconTint="@color/incident_texte"
+                        app:backgroundTint="@color/incident_fond"
+                        app:strokeColor="@color/refonte_contour"
                         android:paddingHorizontal="2dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -220,7 +371,7 @@
                         app:iconSize="22dp"
                         app:iconGravity="top"
                         app:iconPadding="2dp"
-                        app:cornerRadius="8dp" />
+                        app:cornerRadius="14dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_incendie"
@@ -230,7 +381,11 @@
                         android:minHeight="64dp"
                         android:layout_weight="1"
                         android:text="@string/incident_incendie"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
+                        android:textColor="@color/incident_texte"
+                        app:iconTint="@color/incident_texte"
+                        app:backgroundTint="@color/incident_fond"
+                        app:strokeColor="@color/refonte_contour"
                         android:paddingHorizontal="2dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -238,7 +393,7 @@
                         app:iconSize="22dp"
                         app:iconGravity="top"
                         app:iconPadding="2dp"
-                        app:cornerRadius="8dp" />
+                        app:cornerRadius="14dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_accident"
@@ -248,7 +403,11 @@
                         android:minHeight="64dp"
                         android:layout_weight="1"
                         android:text="@string/incident_accident"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
+                        android:textColor="@color/incident_texte"
+                        app:iconTint="@color/incident_texte"
+                        app:backgroundTint="@color/incident_fond"
+                        app:strokeColor="@color/refonte_contour"
                         android:paddingHorizontal="2dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -256,7 +415,7 @@
                         app:iconSize="22dp"
                         app:iconGravity="top"
                         app:iconPadding="2dp"
-                        app:cornerRadius="8dp" />
+                        app:cornerRadius="14dp" />
 
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -266,10 +425,10 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="12dp"
                 android:hint="@string/label_description"
-                app:boxStrokeColor="@color/border"
-                app:hintTextColor="@color/text_secondary"
+                app:boxStrokeColor="@color/refonte_champ"
+                app:hintTextColor="@color/refonte_secondaire"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
                 <com.lushi.citoyenne.ui.common.ChampSaisie
@@ -290,11 +449,12 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:layout_marginTop="36dp">
+                android:layout_marginTop="22dp">
 
                 <FrameLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content">
+                    android:layout_width="196dp"
+                    android:layout_height="196dp"
+                    android:background="@drawable/refonte_halo_sos">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_sos"
@@ -306,7 +466,7 @@
                         android:textSize="34sp"
                         android:textStyle="bold"
                         android:textColor="@color/white"
-                        android:backgroundTint="@color/red_primary"
+                        app:backgroundTint="@color/refonte_urgence"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         app:cornerRadius="80dp"
@@ -321,7 +481,7 @@
                         android:layout_gravity="center"
                         android:visibility="invisible"
                         android:progress="0"
-                        app:indicatorColor="@color/white"
+                        app:indicatorColor="@color/refonte_urgence"
                         app:indicatorInset="0dp"
                         app:indicatorSize="180dp"
                         app:trackColor="@android:color/transparent"
@@ -334,143 +494,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="@string/sos_hint"
+                    android:gravity="center"
                     android:textSize="13sp"
-                    android:textColor="@color/text_secondary" />
+                    android:textColor="@color/refonte_secondaire" />
 
             </LinearLayout>
-
-            <!-- Card statut alerte -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/card_statut"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:visibility="gone"
-                app:cardCornerRadius="10dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/surface"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/border">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/tv_titre_statut"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/titre_alerte_en_cours"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:id="@+id/tv_alerte_statut"
-                        android:accessibilityLiveRegion="polite"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textSize="13sp"
-                        android:textColor="@color/text_secondary" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_annuler"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/annuler_l_alerte"
-                        android:textSize="14sp"
-                        app:strokeColor="@color/red_primary"
-                        android:textColor="@color/red_primary"
-                        app:cornerRadius="8dp" />
-
-                    <!-- Affiché à la place du bouton dès que l'alerte est prise en charge -->
-                    <TextView
-                        android:id="@+id/tv_annuler_info"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone"
-                        android:text="@string/annuler_pris_en_charge_info"
-                        android:textSize="12sp"
-                        android:textColor="@color/text_secondary" />
-
-                    <!-- Aucun secouriste disponible : message + numéros d'urgence (configurés
-                         côté serveur, boutons ajoutés par le code) -->
-                    <LinearLayout
-                        android:id="@+id/layout_escalade"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/escalade_message"
-                            android:textSize="13sp"
-                            android:textColor="@color/status_active" />
-
-                        <TextView
-                            android:id="@+id/tv_escalade_appeler"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:visibility="gone"
-                            android:text="@string/escalade_appeler"
-                            android:textSize="12sp"
-                            android:textColor="@color/text_secondary" />
-
-                        <LinearLayout
-                            android:id="@+id/layout_numeros_urgence"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-                    </LinearLayout>
-
-                    <!-- Repli quand l'envoi par Internet échoue (numéro configuré au build) -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_sms_secours"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone"
-                        android:text="@string/envoyer_par_sms"
-                        android:textSize="14sp"
-                        app:strokeColor="@color/red_primary"
-                        android:textColor="@color/red_primary"
-                        app:cornerRadius="8dp" />
-
-                    <!-- Appeler le secouriste : visible une fois l'alerte prise en charge -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_appeler_secouriste"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone"
-                        android:text="@string/appeler_le_secouriste"
-                        android:textSize="14sp"
-                        android:textColor="@color/white"
-                        app:icon="@drawable/phone"
-                        app:iconSize="18dp"
-                        app:iconGravity="textStart"
-                        app:iconTint="@color/white"
-                        app:backgroundTint="@color/purple_responder"
-                        app:cornerRadius="8dp" />
-
-                </LinearLayout>
-
-            </androidx.cardview.widget.CardView>
-
         </LinearLayout>
 
     </ScrollView>

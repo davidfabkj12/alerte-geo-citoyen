@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="refonte_nuit">#102C3F</color>
+    <color name="refonte_menthe">#9CF1D7</color>
+    <color name="refonte_sarcelle">#086B5B</color>
+    <color name="refonte_urgence">#BA2031</color>
+    <color name="refonte_fond">#F3F7F9</color>
+    <color name="refonte_secondaire">#465E6B</color>
+    <color name="refonte_contour">#C9D7DF</color>
+    <color name="refonte_action_critique">@color/refonte_urgence</color>
+    <color name="refonte_selection">@color/refonte_nuit</color>
+    <color name="refonte_sur_selection">@color/white</color>
+</resources>

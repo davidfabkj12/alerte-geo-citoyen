@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="refonte_fond">#10191F</color>
+    <color name="refonte_secondaire">#B9CDD7</color>
+    <color name="refonte_contour">#6B8290</color>
+    <color name="refonte_action_critique">#FFABB0</color>
+    <color name="refonte_selection">@color/refonte_menthe</color>
+    <color name="refonte_sur_selection">@color/refonte_nuit</color>
+</resources>
