@@ -145,6 +145,7 @@
     <string name="profil">Profil</string>
     <string name="gps">GPS</string>
     <string name="localisation_en_cours">Localisation en cours…</string>
+    <string name="carte_autoriser_position">Autorisez la localisation pour vous situer sur la carte</string>
     <string name="votre_position">Votre position</string>
     <string name="position">Position</string>
     <string name="secouriste">Secouriste</string>
