@@ -88,6 +88,6 @@ class ProcheRepositoryTest {
         coEvery { api.mesProches(any()) } throws SocketTimeoutException()
         val r = repo.mesProches()
         assertTrue(r is AuthResult.Error)
-        assertTrue((r as AuthResult.Error).message.contains("trop de temps"))
+        assertTrue((r as AuthResult.Error).message.contains("tarde"))
     }
 }

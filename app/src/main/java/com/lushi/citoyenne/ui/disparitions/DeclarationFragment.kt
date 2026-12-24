@@ -156,7 +156,7 @@ class DeclarationFragment : Fragment(R.layout.fragment_declaration) {
         }
         modele.message.observe(viewLifecycleOwner) { b.statutEnvoi.text = it }
         val retour = requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, false) {
-            modele.message.value = "Envoi en cours. Attendez la réponse du serveur."
+            modele.message.value = "Envoi en cours. Patientez jusqu’à la confirmation."
         }
         modele.enCours.observe(viewLifecycleOwner) { actif ->
             retour.isEnabled = actif

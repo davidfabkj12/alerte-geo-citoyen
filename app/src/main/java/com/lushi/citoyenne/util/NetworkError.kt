@@ -18,9 +18,9 @@ import java.net.UnknownHostException
  */
 fun messageReseau(e: Throwable): String = when (e) {
     is SocketTimeoutException ->
-        "Le serveur met trop de temps à répondre. Réessayez."
+        "La réponse tarde à arriver. Réessayez."
     is UnknownHostException, is ConnectException ->
-        "Serveur injoignable. Vérifiez votre connexion."
+        "Connexion impossible. Vérifiez votre réseau, puis réessayez."
     is IOException ->
         "Problème de connexion réseau. Réessayez."
     else ->

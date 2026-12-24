@@ -85,7 +85,7 @@ class AuthRepositoryTest {
         coEvery { api.login(any()) } throws ConnectException()
         val r = repo.login("d@alerte.cd", "password123")
         assertTrue(r is AuthResult.Error)
-        assertTrue((r as AuthResult.Error).message.contains("injoignable"))
+        assertTrue((r as AuthResult.Error).message.contains("Connexion impossible"))
     }
 
     // --- Identifiants MQTT personnels ---
