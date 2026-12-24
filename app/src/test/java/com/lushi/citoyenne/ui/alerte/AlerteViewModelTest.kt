@@ -1,6 +1,7 @@
 package com.lushi.citoyenne.ui.alerte
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.viewModelScope
 import com.lushi.citoyenne.data.local.SosEnAttente
 import com.lushi.citoyenne.data.local.SosEnAttenteStore
 import com.lushi.citoyenne.data.local.TokenManager
@@ -17,6 +18,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -385,5 +388,21 @@ class AlerteViewModelTest {
         vm.actualiserApresConnexion()
         assertEquals(AlerteUiState.EnAttenteReseau, vm.uiState.value)
         coVerify(exactly = 0) { repo.mesAlertes() }
+    }
+
+    @Test
+    fun `ecran ferme pendant l'envoi garde le SOS et programme son renvoi`() {
+        val api = mockk<ApiService>()
+        val session = mockk<TokenManager>(relaxed = true)
+        every { session.getToken() } returns "tok"
+        coEvery { api.createAlerte(any(), any()) } coAnswers { awaitCancellation() }
+        vm = AlerteViewModel(AlerteRepository(api, session), store, planificateur)
+        vm.setGpsPosition(-11.6, 27.4)
+        vm.envoyerAlerte()
+
+        vm.viewModelScope.cancel()
+
+        assertNotNull(store.sos)
+        verify(exactly = 1) { planificateur.planifier() }
     }
 }

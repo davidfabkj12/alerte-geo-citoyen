@@ -16,8 +16,13 @@ sealed class AuthResult<out T> {
     /**
      * [reseau] : l'échec vient du réseau (pas de connexion, délai dépassé) ou, pour l'envoi
      * d'un SOS, d'une panne du serveur (5xx), pas d'un refus. Un SOS dans ce cas est mis en attente et renvoyé plus tard.
+     * [codeHttp] : code de la réponse quand le serveur a répondu à l'envoi d'un SOS, sinon null.
      */
-    data class Error(val message: String, val reseau: Boolean = false) : AuthResult<Nothing>()
+    data class Error(
+        val message: String,
+        val reseau: Boolean = false,
+        val codeHttp: Int? = null
+    ) : AuthResult<Nothing>()
 }
 
 class AuthRepository(

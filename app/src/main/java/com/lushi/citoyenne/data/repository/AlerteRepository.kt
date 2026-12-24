@@ -13,6 +13,7 @@ import com.lushi.citoyenne.data.model.NumeroUrgence
 import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.util.messageReseau
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 class AlerteRepository(
     private val apiService: ApiService,
@@ -64,8 +65,15 @@ class AlerteRepository(
             } else {
                 // Message serveur lu sur errorBody pour les 4xx/5xx (ex. 409 « alerte déjà en cours »).
                 // 5xx = panne passagère, pas un refus : le SOS sera renvoyé, comme sans réseau.
-                AuthResult.Error(messageErreurCreation(response), reseau = response.code() >= 500)
+                AuthResult.Error(
+                    messageErreurCreation(response),
+                    reseau = response.code() >= 500,
+                    codeHttp = response.code()
+                )
             }
+        } catch (e: CancellationException) {
+            // Envoi interrompu (tâche arrêtée, écran fermé) : ce n'est pas un refus, le SOS doit rester en attente.
+            throw e
         } catch (e: Exception) {
             // IOException = pas de réseau / délai dépassé : le SOS pourra être renvoyé.
             AuthResult.Error(messageReseau(e), reseau = e is IOException)

@@ -14,6 +14,7 @@ import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.data.repository.AuthResult
 import com.lushi.citoyenne.envoi.PlanificateurSos
 import com.lushi.citoyenne.util.DateUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -223,16 +224,23 @@ class AlerteViewModel(
         _uiState.value = AlerteUiState.Loading
 
         viewModelScope.launch {
-            when (val result = repository.creerAlerte(
-                latitude = sos.latitude,
-                longitude = sos.longitude,
-                typeIncident = sos.typeIncident,
-                description = sos.description,
-                cleClient = sos.cle,
-                declencheeAt = sos.declencheeAt,
-                precisionM = sos.precisionM,
-                positionAt = sos.positionAt
-            )) {
+            val result = try {
+                repository.creerAlerte(
+                    latitude = sos.latitude,
+                    longitude = sos.longitude,
+                    typeIncident = sos.typeIncident,
+                    description = sos.description,
+                    cleClient = sos.cle,
+                    declencheeAt = sos.declencheeAt,
+                    precisionM = sos.precisionM,
+                    positionAt = sos.positionAt
+                )
+            } catch (e: CancellationException) {
+                // Écran fermé pendant l'envoi : la tâche de fond prend le relais.
+                planificateur.planifier()
+                throw e
+            }
+            when (result) {
                 is AuthResult.Success -> {
                     sosEnAttente.effacer()
                     alerteEnCoursId = result.data.id

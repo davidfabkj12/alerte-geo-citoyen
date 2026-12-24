@@ -15,16 +15,23 @@ import com.lushi.citoyenne.data.network.ApiService
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Response
 import java.net.UnknownHostException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AlerteRepositoryTest {
 
     private lateinit var api: ApiService
@@ -66,6 +73,19 @@ class AlerteRepositoryTest {
 
         assertTrue(r is AuthResult.Error)
         assertEquals("Vous avez déjà une alerte en cours.", (r as AuthResult.Error).message)
+    }
+
+    @Test
+    fun `creerAlerte interrompue n'est pas prise pour un refus`() = runTest {
+        // Tâche arrêtée par Android ou écran fermé pendant l'envoi : ce n'est pas une réponse du serveur.
+        coEvery { api.createAlerte(any(), any()) } coAnswers { awaitCancellation() }
+        var resultat: AuthResult<AlerteData>? = null
+        val envoi = launch { resultat = repo.creerAlerte(-11.6, 27.4, "medical") }
+        runCurrent()
+
+        envoi.cancelAndJoin()
+
+        assertNull(resultat)
     }
 
     @Test
