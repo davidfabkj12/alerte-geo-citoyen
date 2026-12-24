@@ -3,17 +3,21 @@ package com.lushi.citoyenne.ui.alerte
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.lushi.citoyenne.data.local.SosEnAttente
 import com.lushi.citoyenne.data.local.SosEnAttenteStore
+import com.lushi.citoyenne.data.local.TokenManager
 import com.lushi.citoyenne.data.model.AlerteData
 import com.lushi.citoyenne.data.model.AlerteHistorique
+import com.lushi.citoyenne.data.network.ApiService
 import com.lushi.citoyenne.data.repository.AlerteRepository
 import com.lushi.citoyenne.data.repository.AuthResult
 import com.lushi.citoyenne.envoi.PlanificateurSos
 import com.lushi.citoyenne.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -21,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import retrofit2.Response
 
 class AlerteViewModelTest {
 
@@ -257,6 +262,21 @@ class AlerteViewModelTest {
         assertNull(store.sos)
         assertTrue(vm.uiState.value is AlerteUiState.Error)
         verify(exactly = 0) { planificateur.planifier() }
+    }
+
+    @Test
+    fun `panne du serveur - SOS conserve et envoi differe programme`() {
+        val api = mockk<ApiService>()
+        coEvery { api.createAlerte(any(), any()) } returns Response.error(503, "".toResponseBody())
+        val session = mockk<TokenManager> { every { getToken() } returns "tok" }
+        vm = AlerteViewModel(AlerteRepository(api, session), store, planificateur)
+        vm.setGpsPosition(-11.6, 27.4)
+
+        vm.envoyerAlerte("chute")
+
+        assertEquals("chute", store.sos?.description)
+        assertEquals(AlerteUiState.EnAttenteReseau, vm.uiState.value)
+        verify { planificateur.planifier() }
     }
 
     @Test

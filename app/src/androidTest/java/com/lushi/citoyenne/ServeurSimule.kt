@@ -10,8 +10,9 @@ import kotlin.concurrent.thread
 
 /**
  * Serveur HTTP simulé, dans l'appareil de test, qui remplace l'API pendant les tests
- * instrumentés. Il répond 503 à toute requête : l'application affiche une erreur sans
- * relancer l'envoi plus tard (seules les erreurs réseau le sont). Les requêtes reçues
+ * instrumentés. Il refuse tout SOS (409) : l'application affiche une erreur sans relancer
+ * l'envoi plus tard. Une panne (5xx) laisserait un SOS en attente sur l'appareil, envoyé
+ * ensuite à la vraie API. Toute autre requête reçoit 503. Les requêtes reçues
  * sont gardées pour les vérifications.
  */
 object ServeurSimule {
@@ -30,7 +31,7 @@ object ServeurSimule {
                 recues += "${request.method} ${request.path}"
                 reponse?.invoke(request)?.let { return it }
                 return MockResponse()
-                    .setResponseCode(503)
+                    .setResponseCode(if (request.method == "POST" && request.path == "/api/alertes") 409 else 503)
                     .setHeader("Content-Type", "application/json")
                     .setBody("""{"success":false,"message":"Serveur simulé des tests"}""")
             }

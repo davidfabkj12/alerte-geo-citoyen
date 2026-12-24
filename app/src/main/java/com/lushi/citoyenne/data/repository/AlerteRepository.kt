@@ -63,7 +63,8 @@ class AlerteRepository(
                 AuthResult.Success(alerte)
             } else {
                 // Message serveur lu sur errorBody pour les 4xx/5xx (ex. 409 « alerte déjà en cours »).
-                AuthResult.Error(messageErreurCreation(response))
+                // 5xx = panne passagère, pas un refus : le SOS sera renvoyé, comme sans réseau.
+                AuthResult.Error(messageErreurCreation(response), reseau = response.code() >= 500)
             }
         } catch (e: Exception) {
             // IOException = pas de réseau / délai dépassé : le SOS pourra être renvoyé.
