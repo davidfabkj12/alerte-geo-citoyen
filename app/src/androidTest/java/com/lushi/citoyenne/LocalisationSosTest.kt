@@ -81,9 +81,13 @@ class LocalisationSosTest {
             lateinit var modele: AlerteViewModel
             val vieillissement = CountDownLatch(1)
             val messageAncien = instr.targetContext.getString(R.string.loc_position_ancienne, 2)
-            fun verifier(a: MainActivity, message: String) {
-                val texte = a.findViewById<TextView>(R.id.tv_gps_status).text
-                assertTrue("Message attendu : $message", texte.startsWith(message))
+            val consigne = instr.targetContext.getString(R.string.sos_hint)
+            fun verifier(a: MainActivity, avis: String?) {
+                val texte = a.findViewById<TextView>(R.id.tv_sos_hint)
+                assertTrue("Consigne masquée", texte.visibility == View.VISIBLE)
+                assertEquals(listOfNotNull(consigne, avis).joinToString("\n"), texte.text.toString())
+                assertEquals("Encadré sans action possible", View.GONE,
+                    a.findViewById<View>(R.id.card_localisation).visibility)
                 assertTrue("SOS désactivé", a.findViewById<View>(R.id.btn_sos).isEnabled)
             }
 
@@ -91,11 +95,11 @@ class LocalisationSosTest {
                 val host = a.supportFragmentManager.findFragmentById(R.id.nav_host_fragment)!!
                 val fragment = host.childFragmentManager.primaryNavigationFragment!!
                 modele = ViewModelProvider(fragment)[AlerteViewModel::class.java]
-                a.findViewById<TextView>(R.id.tv_gps_status).doAfterTextChanged {
-                    if (it?.startsWith(messageAncien) == true) vieillissement.countDown()
+                a.findViewById<TextView>(R.id.tv_sos_hint).doAfterTextChanged {
+                    if (it?.endsWith(messageAncien) == true) vieillissement.countDown()
                 }
                 modele.setGpsPosition(0.0, 0.0, mesureeA = System.currentTimeMillis() - 119_000)
-                verifier(a, a.getString(R.string.label_gps_ready))
+                verifier(a, null)
             }
             assertTrue("Position non actualisée sans nouveau point", vieillissement.await(8, TimeUnit.SECONDS))
             scenario.onActivity { a ->
@@ -103,7 +107,7 @@ class LocalisationSosTest {
                 modele.setGpsPosition(0.0, 0.0)
                 verifier(a, a.getString(R.string.loc_age_inconnu))
                 modele.setGpsPosition(0.0, 0.0, mesureeA = System.currentTimeMillis())
-                verifier(a, a.getString(R.string.label_gps_ready))
+                verifier(a, null)
             }
         }
     }

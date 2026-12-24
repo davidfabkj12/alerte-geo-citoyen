@@ -220,8 +220,10 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Card GPS -->
+            <!-- Localisation : visible seulement quand l'utilisateur peut agir -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_localisation"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -256,15 +258,8 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="10dp"
-                            android:text="@string/label_gps_searching"
                             android:textSize="14sp"
                             android:textColor="@color/refonte_secondaire" />
-
-                        <ProgressBar
-                            android:id="@+id/progress_gps"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:indeterminateTint="@color/refonte_secondaire" />
 
                     </LinearLayout>
 

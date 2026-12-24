@@ -74,6 +74,23 @@ class PresentationLocalisationTest {
     }
 
     @Test
+    fun `l'encadre n'apparait que si l'utilisateur peut agir`() {
+        listOf(GpsState.Searching, position).forEach {
+            assertFalse("$it", presentationLocalisation(it).encadre)
+        }
+        listOf(
+            approximative,
+            GpsState.PermissionRefusee(definitive = false),
+            GpsState.LocalisationCoupee,
+            GpsState.Unavailable
+        ).forEach {
+            assertTrue("$it", presentationLocalisation(it).encadre)
+            assertTrue("$it sans message", presentationLocalisation(it).message != null)
+        }
+        assertNull("une position obtenue n'appelle aucun message", presentationLocalisation(position).message)
+    }
+
+    @Test
     fun `la position vieillit apres deux minutes sans desactiver le SOS`() {
         val maintenant = 100_000_000L
         assertEquals(AgePosition(null, null, 1L), agePosition(maintenant - 120_000, maintenant))

@@ -12,14 +12,20 @@ enum class ActionLocalisation(@StringRes val libelle: Int) {
 }
 
 /**
- * Message de la carte de position, action proposée s'il y en a une, et numéros
- * d'urgence à proposer quand aucune position ne peut être obtenue.
+ * Message de localisation (null : rien à signaler), action proposée s'il y en a une, et
+ * numéros d'urgence à proposer quand aucune position ne peut être obtenue.
  */
 data class PresentationLocalisation(
-    @StringRes val message: Int,
+    @StringRes val message: Int?,
     val action: ActionLocalisation?,
     val numerosUrgence: Boolean = false
-)
+) {
+    /**
+     * L'encadré n'apparaît que si l'utilisateur peut agir. Une simple information s'écrit
+     * sous le bouton SOS, qui ne se déplace donc pas quand la position arrive ou vieillit.
+     */
+    val encadre: Boolean get() = action != null || numerosUrgence
+}
 
 fun presentationLocalisation(etat: GpsState): PresentationLocalisation = when (etat) {
     is GpsState.Searching -> PresentationLocalisation(R.string.label_gps_searching, null)
@@ -27,7 +33,7 @@ fun presentationLocalisation(etat: GpsState): PresentationLocalisation = when (e
         if (etat.approximative) {
             PresentationLocalisation(R.string.loc_position_approximative, ActionLocalisation.AUTORISER_PRECISE)
         } else {
-            PresentationLocalisation(R.string.label_gps_ready, null)
+            PresentationLocalisation(null, null)
         }
     is GpsState.PermissionRefusee -> PresentationLocalisation(
         R.string.loc_permission_refusee,
