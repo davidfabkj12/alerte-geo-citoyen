@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 /**
  * Après un échec d'envoi, le bouton de la carte affiche « Fermer » : aucune alerte n'est
  * partie, il ferme donc la carte sans demander de confirmation. L'envoi échoue toujours
- * ici : le [ServeurSimule] répond 503, et sans session ou sans position l'application
+ * ici : le [ServeurSimule] refuse le SOS, et sans session ou sans position l'application
  * affiche aussi une erreur. Le cas d'une vraie alerte, qui demande confirmation, est
  * couvert par AnnulationSosTest (tests unitaires) et par un parcours avec serveur réel.
  */

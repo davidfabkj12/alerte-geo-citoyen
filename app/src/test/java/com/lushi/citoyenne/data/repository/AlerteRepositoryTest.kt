@@ -148,6 +148,19 @@ class AlerteRepositoryTest {
     }
 
     @Test
+    fun `panne du serveur - le SOS sera renvoye comme sans reseau`() = runTest {
+        for (code in listOf(500, 502, 503, 504)) {
+            // 502 à 504 viennent du proxy, avec une page HTML.
+            coEvery { api.createAlerte(any(), any()) } returns
+                Response.error(code, corpsErreur("<html>panne</html>"))
+
+            val r = repo.creerAlerte(-11.6, 27.4, "medical", cleClient = "cle-1")
+
+            assertTrue("$code", (r as AuthResult.Error).reseau)
+        }
+    }
+
+    @Test
     fun `refus du serveur - erreur non reseau`() = runTest {
         coEvery { api.createAlerte(any(), any()) } returns Response.error(
             409, corpsErreur("""{"success":false,"message":"Vous avez déjà une alerte en cours."}""")

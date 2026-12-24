@@ -68,7 +68,7 @@
     <string name="label_role">Rôle</string>
     <string name="btn_deconnexion">Se déconnecter</string>
     <string name="mes_alertes_titre">Mes alertes récentes</string>
-    <string name="sos_en_attente_reseau">Sans réseau, votre SOS reste enregistré sur ce téléphone. Il sera envoyé automatiquement au retour du réseau. Aucun appui nécessaire.</string>
+    <string name="sos_en_attente_reseau">Votre SOS n’est pas encore transmis. Il reste enregistré sur ce téléphone et sera envoyé automatiquement dès que possible. Aucun appui nécessaire.</string>
     <string name="sos_attente_secouriste">Votre SOS est bien transmis. La prise en charge n’est pas encore confirmée.</string>
     <string name="sos_accepte">Un secouriste a accepté votre SOS.</string>
     <string name="sos_envoye_titre">Votre SOS est bien transmis</string>

@@ -14,8 +14,8 @@ sealed class AuthResult<out T> {
     data class Success<T>(val data: T) : AuthResult<T>()
 
     /**
-     * [reseau] : l'échec vient du réseau (pas de connexion, délai dépassé), pas d'un
-     * refus du serveur. Un SOS dans ce cas est mis en attente et renvoyé plus tard.
+     * [reseau] : l'échec vient du réseau (pas de connexion, délai dépassé) ou, pour l'envoi
+     * d'un SOS, d'une panne du serveur (5xx), pas d'un refus. Un SOS dans ce cas est mis en attente et renvoyé plus tard.
      */
     data class Error(val message: String, val reseau: Boolean = false) : AuthResult<Nothing>()
 }

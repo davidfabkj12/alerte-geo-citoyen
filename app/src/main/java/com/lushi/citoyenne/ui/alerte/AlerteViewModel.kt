@@ -198,8 +198,8 @@ class AlerteViewModel(
     /**
      * Envoie le SOS. Il est d'abord mémorisé sur le téléphone avec une clé unique :
      * - reçu par le serveur → mémoire effacée, suivi normal ;
-     * - échec RÉSEAU → il reste mémorisé et partira automatiquement au retour du
-     *   réseau (même app fermée) ; la clé évite tout doublon côté serveur ;
+     * - échec RÉSEAU ou panne du serveur (5xx) → il reste mémorisé et partira
+     *   automatiquement dès que possible (même app fermée) ; la clé évite tout doublon côté serveur ;
      * - refus du serveur (ex. une alerte déjà active) → effacé, erreur affichée.
      */
     fun envoyerAlerte(description: String? = null) {
