@@ -74,6 +74,7 @@
     <string name="sos_envoye_titre">Votre SOS est bien transmis</string>
     <string name="sos_envoye_texte">La prise en charge sera indiquée dans le suivi du SOS.</string>
     <string name="titre_alerte_en_cours">Alerte en cours</string>
+    <string name="titre_sos_en_attente">SOS en attente d’envoi</string>
     <string name="titre_alerte_terminee">Alerte terminée</string>
     <string name="titre_alerte_non_envoyee">Alerte non envoyée</string>
     <string name="sos_differe_refuse">Votre alerte n\'a pas pu être envoyée. %1$s</string>
