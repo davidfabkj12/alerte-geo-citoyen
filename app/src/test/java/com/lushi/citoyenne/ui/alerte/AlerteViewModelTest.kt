@@ -211,7 +211,7 @@ class AlerteViewModelTest {
     @Test
     fun `envoi sans reseau - SOS memorise, envoi differe programme, etat EnAttenteReseau`() {
         coEvery { repo.creerAlerte(any(), any(), any(), any(), any(), any(), any(), any()) } returns
-            AuthResult.Error("Serveur injoignable. Vérifiez votre connexion.", reseau = true)
+            AuthResult.Error("Connexion impossible. Vérifiez votre réseau, puis réessayez.", reseau = true)
         vm.setGpsPosition(-11.6, 27.4)
 
         vm.envoyerAlerte("chute")

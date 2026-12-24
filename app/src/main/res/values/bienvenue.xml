@@ -7,7 +7,7 @@
     <string name="intro_titre_sos">Envoyer un SOS</string>
     <string name="intro_texte_sos">Vérifiez votre position, choisissez le type d’incident et maintenez SOS pendant 3 secondes. Avec TalkBack, activez le bouton par un double appui, puis confirmez.</string>
     <string name="intro_titre_suivi">Suivre votre alerte</string>
-    <string name="intro_texte_suivi">« SOS reçu par le serveur » signifie que votre demande est arrivée. L’écran indique ensuite si un secouriste l’accepte et quand il se met en route.</string>
+    <string name="intro_texte_suivi">« Votre SOS est bien transmis » signifie que votre demande est arrivée. L’écran indique ensuite si un secouriste l’accepte et quand il se met en route.</string>
     <string name="intro_titre_ville">Retrouver une personne</string>
     <string name="intro_texte_ville">Dans Disparitions, choisissez votre ville pour consulter les fiches ou signaler une disparition. Avant de publier, vérifiez les informations qui seront visibles.</string>
 </resources>

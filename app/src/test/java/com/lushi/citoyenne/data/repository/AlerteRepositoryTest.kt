@@ -115,7 +115,7 @@ class AlerteRepositoryTest {
         coEvery { api.createAlerte(any(), any()) } throws UnknownHostException()
         val r = repo.creerAlerte(-11.6, 27.4, "medical")
         assertTrue(r is AuthResult.Error)
-        assertTrue((r as AuthResult.Error).message.contains("injoignable"))
+        assertTrue((r as AuthResult.Error).message.contains("Connexion impossible"))
     }
 
     // --- Numéros d'urgence (escalade) ---
