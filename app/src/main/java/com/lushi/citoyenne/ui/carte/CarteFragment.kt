@@ -3,11 +3,14 @@ package com.lushi.citoyenne.ui.carte
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import androidx.fragment.app.Fragment
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -66,7 +69,6 @@ class CarteFragment : Fragment() {
         setupObservers()
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
-        demarrerLocalisation()
     }
 
     private fun setupObservers() {
@@ -196,12 +198,31 @@ class CarteFragment : Fragment() {
         }
     )
 
+    /** L'encadré ne sert qu'à dire pourquoi la position manque : une fois située, la carte suffit. */
+    private fun signalerPositionAbsente(@StringRes message: Int, recherche: Boolean) {
+        binding.cardPosition.visibility = View.VISIBLE
+        binding.tvEtatPosition.setText(message)
+        binding.progressCarteGps.visibility = if (recherche) View.VISIBLE else View.GONE
+    }
+
+    private fun permis(permission: String) =
+        ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+
     private fun demarrerLocalisation() {
-        if (ContextCompat.checkSelfPermission(
-                requireContext(),
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) return
+        // Une position approximative suffit pour se repérer sur la carte.
+        if (!permis(Manifest.permission.ACCESS_FINE_LOCATION) && !permis(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            signalerPositionAbsente(R.string.carte_autoriser_position, recherche = false)
+            return
+        }
+        if (positionActuelle == null) {
+            val gestionnaire = requireContext().getSystemService(LocationManager::class.java)
+            if (gestionnaire != null && LocationManagerCompat.isLocationEnabled(gestionnaire)) {
+                signalerPositionAbsente(R.string.localisation_en_cours, recherche = true)
+            } else {
+                signalerPositionAbsente(R.string.error_gps, recherche = false)
+            }
+        }
+        if (locationCallback != null) return // déjà abonné : la position arrivera d'elle-même
 
         val locationRequest = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY, 5000L
@@ -221,8 +242,8 @@ class CarteFragment : Fragment() {
                 requireActivity().mainLooper
             )
         } catch (e: SecurityException) {
-            binding.tvCoordonnees.text = getString(R.string.error_gps)
-            binding.progressCarteGps.visibility = View.GONE
+            locationCallback = null
+            signalerPositionAbsente(R.string.error_gps, recherche = false)
         }
     }
 
@@ -230,10 +251,7 @@ class CarteFragment : Fragment() {
         val geoPoint = GeoPoint(latitude, longitude)
         positionActuelle = geoPoint
 
-        binding.tvCoordonnees.text = String.format(
-            "%.5f, %.5f", latitude, longitude
-        )
-        binding.progressCarteGps.visibility = View.GONE
+        binding.cardPosition.visibility = View.GONE
 
         // Créer ou déplacer le marqueur citoyen
         if (markerCitoyen == null) {
@@ -319,6 +337,7 @@ class CarteFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         binding.mapView.onResume()
+        demarrerLocalisation() // aussi au retour des réglages, où l'accès a pu être accordé
     }
 
     override fun onPause() {
@@ -329,6 +348,7 @@ class CarteFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
+        locationCallback = null
         _binding = null
     }
 }

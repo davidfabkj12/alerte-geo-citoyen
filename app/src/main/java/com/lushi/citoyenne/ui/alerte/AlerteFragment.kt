@@ -162,8 +162,7 @@ class AlerteFragment : Fragment() {
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
 
-        // Infos techniques (état MQTT, coordonnées GPS brutes) réservées au dev :
-        // visibles seulement en build debug, masquées en production.
+        // État MQTT réservé au dev : visible seulement en build debug, masqué en production.
         if (!BuildConfig.DEBUG) {
             binding.layoutMqttStatus.visibility = View.GONE
         }
@@ -217,12 +216,10 @@ class AlerteFragment : Fragment() {
         viewModel.gpsState.observe(viewLifecycleOwner) { state ->
             val presentation = presentationLocalisation(state)
             suiviAge?.cancel()
-            if (state is GpsState.Ready) {
-                suivreAgePosition(state, presentation)
-            } else {
-                binding.tvGpsStatus.setText(presentation.message)
-            }
-            binding.progressGps.visibility = if (state is GpsState.Searching) View.VISIBLE else View.GONE
+            avisAgePosition = null
+            binding.cardLocalisation.visibility = if (presentation.encadre) View.VISIBLE else View.GONE
+            presentation.message?.let { binding.tvGpsStatus.setText(it) }
+            if (state is GpsState.Ready) suivreAgePosition(state)
             val action = presentation.action
             binding.btnActionLocalisation.visibility = if (action != null) View.VISIBLE else View.GONE
             if (action != null) {
@@ -625,28 +622,37 @@ class AlerteFragment : Fragment() {
         val actif = sosActivable(viewModel.gpsState.value, sosAutoriseParAlerte)
         b.btnSos.isEnabled = actif
         b.btnSos.alpha = if (actif) 1.0f else 0.5f
-        // La consigne « Maintenez 3 secondes » n'a de sens que si le SOS est actif.
-        b.tvSosHint.visibility = if (actif) View.VISIBLE else View.GONE
+        majConsigneSos(actif)
+    }
+
+    /**
+     * Ligne sous le bouton SOS : comment l'utiliser s'il est actif, sinon ce qu'il attend.
+     * Les cas où l'utilisateur doit agir sont dans l'encadré de localisation.
+     */
+    private fun majConsigneSos(sosActif: Boolean) {
+        val b = _binding ?: return
+        val etat = viewModel.gpsState.value
+        val consigne = when {
+            sosActif -> listOfNotNull(getString(R.string.sos_hint), avisAgePosition).joinToString("\n")
+            sosAutoriseParAlerte && etat is GpsState.Searching -> getString(R.string.label_gps_searching)
+            else -> null
+        }
+        b.tvSosHint.visibility = if (consigne != null) View.VISIBLE else View.GONE
+        if (consigne != null && b.tvSosHint.text.toString() != consigne) b.tvSosHint.text = consigne
     }
 
     private var suiviAge: Job? = null
 
-    private fun suivreAgePosition(gps: GpsState.Ready, presentation: PresentationLocalisation) {
+    /** Avertissement sur une position ancienne, ou null si elle est récente. */
+    private var avisAgePosition: String? = null
+
+    private fun suivreAgePosition(gps: GpsState.Ready) {
         suiviAge = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     val age = agePosition(gps.mesureeA, System.currentTimeMillis())
-                    binding.tvGpsStatus.text = buildString {
-                        if (age.message == null) {
-                            append(getString(presentation.message))
-                        } else {
-                            if (gps.approximative) appendLine(getString(R.string.loc_precision_reduite))
-                            append(getString(age.message, age.minutes))
-                        }
-                        if (BuildConfig.DEBUG) {
-                            append(String.format(Locale.US, " (%.4f, %.4f)", gps.latitude, gps.longitude))
-                        }
-                    }
+                    avisAgePosition = age.message?.let { getString(it, age.minutes) }
+                    majBoutonSos()
                     delay(age.prochainCalculMs ?: break)
                 }
             }
