@@ -162,6 +162,7 @@
 
     <string name="disparitions">Disparitions</string>
     <string name="declarer_disparition">Signaler une disparition</string>
+    <string name="disparitions_sans_notification">Pour voir les nouveaux signalements, touchez Actualiser.</string>
     <string name="ville_reception">Ville des alertes de disparition</string>
     <!-- Le titre porte l’essentiel : TalkBack lit le titre d’une fenêtre à son ouverture, pas son message. -->
     <string name="disparition_envoi_mineur">Diffuser tout de suite à %1$s ?</string>

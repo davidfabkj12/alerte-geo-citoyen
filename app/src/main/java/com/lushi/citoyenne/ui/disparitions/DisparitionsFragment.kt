@@ -147,7 +147,7 @@ class DisparitionsFragment : Fragment(R.layout.fragment_disparitions) {
                 etat.text = if (fiches.isEmpty()) "Aucune disparition en cours dans cette ville."
                     else "Signalements en cours · " + fiches.size
                 if (!NotificationsDisparitions.disponible(requireContext())) {
-                    liste.ligne("Notifications indisponibles sur cette version. Utilisez Actualiser.")
+                    liste.ligne(getString(R.string.disparitions_sans_notification))
                 }
                 fiches.forEach { fiche ->
                     val mention = if (fiche.statut == "non_verifiee") "Signalement non encore vérifié" else "Signalement validé"
