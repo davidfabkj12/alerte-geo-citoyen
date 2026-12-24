@@ -240,7 +240,7 @@ class AlerteFragment : Fragment() {
             }
             val statutVisible = binding.cardStatut.visibility == View.VISIBLE
             // Titre et bouton par défaut ; un échec d'envoi les remplace.
-            binding.tvTitreStatut.setText(R.string.titre_alerte_en_cours)
+            binding.tvTitreStatut.setText(titreStatut(state))
             binding.btnAnnuler.setText(R.string.annuler_l_alerte)
             when (state) {
                 is AlerteUiState.Idle -> {
