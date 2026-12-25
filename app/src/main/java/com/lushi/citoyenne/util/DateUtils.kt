@@ -21,6 +21,15 @@ object DateUtils {
             .apply { timeZone = TimeZone.getTimeZone("UTC") }
             .format(java.util.Date(ms))
 
+    /** Inverse de [isoDepuis] : instant en ms depuis 1970, ou null si le texte est illisible. */
+    fun msDepuisIso(iso: String): Long? = try {
+        SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+            .apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .parse(iso)?.time
+    } catch (e: java.text.ParseException) {
+        null
+    }
+
     fun formaterDateIso(iso: String?, cible: TimeZone = TimeZone.getDefault()): String {
         if (iso.isNullOrBlank()) return ""
         return try {
